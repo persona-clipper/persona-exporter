@@ -15,7 +15,7 @@ pub fn collect_cpus_metrics(
         cpu_list_buffer.cpu_cores.push(CpuThreadInfo {
             frequency: c.frequency(),
             os_name: c.name().to_compact_string(),
-            cpu_usage: c.cpu_usage(),
+            cpu_usage: c.usage(),
         });
     });
 }

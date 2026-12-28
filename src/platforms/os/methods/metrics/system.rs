@@ -26,7 +26,7 @@ pub fn collect_system_metrics(system_metrics_buffer: &mut SystemInfo) {
 
     system_metrics_buffer
         .kernel_long_version
-        .push_str(&System::kernel_long_version());
+        .push_str(&System::kernel_long_version().unwrap_or(DEFAULT_UNKNOWN_MESSAGE.to_string()));
     system_metrics_buffer.cpu_arch.push_str(&System::cpu_arch());
     system_metrics_buffer
         .distribution_id
@@ -34,9 +34,11 @@ pub fn collect_system_metrics(system_metrics_buffer: &mut SystemInfo) {
     system_metrics_buffer
         .distribution_id_like
         .push(System::distribution_id_like().join(",").to_compact_string());
-    system_metrics_buffer.boot_time = System::boot_time();
-    system_metrics_buffer.uptime = System::uptime();
-    system_metrics_buffer.load_average = LoadAverage::from(System::load_average());
+    system_metrics_buffer.boot_time = System::boot_time().unwrap_or_default();
+    system_metrics_buffer.uptime = System::uptime().unwrap_or_default();
+    if let Ok(load_avg) = System::load_average() {
+        system_metrics_buffer.load_average = LoadAverage::from(load_avg);
+    }
 
     // *system_metrics_buffer = SystemInfo {
     //     name: System::name().unwrap_or(DEFAULT_UNKNOWN_MESSAGE.to_string()),

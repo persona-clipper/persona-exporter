@@ -10,10 +10,7 @@ use persona_exporter_types::metrics::structs::server::ServerMetrics;
 use persona_exporter_types::metrics::structs::system::SystemInfo;
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
-use sysinfo::{
-    Components, CpuRefreshKind, DiskRefreshKind, Disks, MemoryRefreshKind, Networks,
-    ProcessRefreshKind, System, UpdateKind,
-};
+use sysinfo::{Component, Components, CpuRefreshKind, DiskRefreshKind, Disks, MemoryRefreshKind, Networks, ProcessRefreshKind, System, UpdateKind};
 use ureq::config::Config;
 
 /// Since a trait signature cannot be used directly as a field type,
@@ -50,32 +47,59 @@ where
         sort_closure: F,
         server_metrics: ServerMetrics,
     ) -> Self {
-        let sys_context = (config.metrics.cpu.settings.enabled
+        let sys_context = if (config.metrics.cpu.settings.enabled
             || config.metrics.memory.settings.enabled
             || config.metrics.processes.settings.enabled
-            || config.metrics.system.settings.enabled)
-            .then(|| SystemContext {
-                snapshot: System::new(),
-                refresh_kinds: RefreshKindContext::new(&config.metrics),
-            });
+            || config.metrics.system.settings.enabled) && let Ok(snapshot) = System::new()
+        {
+           Some(SystemContext {
+               snapshot,
+               refresh_kinds: RefreshKindContext::new(&config.metrics),
+           })
+        } else { None };
+
         let disks = config
             .metrics
             .disks
             .settings
             .enabled
-            .then(Disks::new_with_refreshed_list);
+            .then(|| {
+                let Ok(disks) =
+                    Disks::new_with_refreshed_list()
+                        .inspect_err(|e| tracing::warn!("Failed to initialize disks observer: {e}")) else { return None };
+                // else {
+                //     return None
+                // };
+                Some(disks)
+            }).flatten();
+
         let networks = config
             .metrics
             .network
             .settings
             .enabled
-            .then(Networks::new_with_refreshed_list);
+            .then(|| {
+                let Ok(networks) =
+                    Networks::new_with_refreshed_list()
+                        .inspect_err(|e| tracing::warn!("Failed to initialize network observer: {e}")) else { return None };
+                // else {
+                //     return None
+                // };
+                Some(networks)
+            }).flatten();
+
         let components = config
             .metrics
             .components
             .settings
             .enabled
-            .then(Components::new_with_refreshed_list);
+            .then(|| {
+                let Ok(components) =
+                    Components::new_with_refreshed_list()
+                        .inspect_err(|e| tracing::warn!("Failed to initialize components observer: {e}")) else { return None };
+
+                Some(components)
+            }).flatten();
 
         let metrics_snapshots = MetricsSnapshots {
             components,
@@ -164,7 +188,7 @@ pub struct RefreshKindContext {
     pub cpu_refresh_kind: Option<CpuRefreshKind>,
 }
 
-#[derive(Default)]
+// #[derive(Default)]
 pub struct SystemContext {
     pub snapshot: sysinfo::System,
     pub refresh_kinds: RefreshKindContext,

@@ -1,3 +1,4 @@
+use compact_str::ToCompactString;
 use persona_exporter_types::metrics::structs::network::NetworkInfo;
 use persona_exporter_types::DEFAULT_UNKNOWN_MESSAGE;
 use persona_exporter_types::metrics::traits::Clear;
@@ -7,7 +8,7 @@ pub fn collect_network_metrics(networks: &mut Networks, network_info_buffer: &mu
     let main_interface = networks
         .iter()
         .filter(|(name, _)| {
-            let n = name.as_str();
+            let n = name.to_string_lossy();
             n != "lo" && !n.starts_with("br-") && !n.starts_with("docker") && !n.starts_with("veth")
         })
         .max_by_key(|(_, data)| data.total_received() + data.total_transmitted())
@@ -16,7 +17,7 @@ pub fn collect_network_metrics(networks: &mut Networks, network_info_buffer: &mu
     if let Some(interface) = main_interface
         && let Some(data) = networks.get(&interface)
     {
-        network_info_buffer.interface_name.push_str(&interface);
+        network_info_buffer.interface_name.push_str(&interface.to_string_lossy());
         network_info_buffer.total_rx_bytes = data.total_received();
         network_info_buffer.total_tx_bytes = data.total_transmitted();
         network_info_buffer.total_rx_packets = data.total_packets_transmitted();
