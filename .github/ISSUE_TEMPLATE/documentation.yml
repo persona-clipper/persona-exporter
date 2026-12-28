@@ -1,0 +1,39 @@
+name: Description Issue
+description: Report an error, typo, or missing information in the documentation
+title: "[Docs]: "
+labels: ["C-Documentation"]
+body:
+  - type: dropdown
+    id: doc-type
+    attributes:
+      label: Issue Type
+      options:
+        - Typo or inaccuracy
+        - Outdated information
+        - Missing example or section
+        - Broken link
+    validations:
+      required: true
+
+  - type: input
+    id: page-url
+    attributes:
+      label: Page URL or File Path
+      description: Provide the URL of the page or the path to the file in the repository.
+      placeholder: "https://example.com or docs/setup.md"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What needs to be fixed or added?
+      description: Describe the issue and, if possible, suggest a revised text.
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Product version, screenshots, or links to related PRs/Issues.

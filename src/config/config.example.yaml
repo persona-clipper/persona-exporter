@@ -15,7 +15,7 @@ server:
 agent:
   # "line_protocol" / "json"
   data_type: "line_protocol"
-  # "push" / "pull" (soon)
+  # "push" / "pull" (soon, default - "push")
   send_model: "push"
 
 metrics:

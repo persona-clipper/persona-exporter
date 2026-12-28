@@ -38,7 +38,7 @@
 
           meta = with pkgs.lib; {
             description = "Metrics exporter for InfluxDB / Victoria Metrics written in Rust";
-            homepage = "https://github.com/Persona-Team/persona-exporter";
+            homepage = "https://github.com/persona-clipper/persona-exporter";
             license = licenses.mit;
             mainProgram = projectName;
           };
