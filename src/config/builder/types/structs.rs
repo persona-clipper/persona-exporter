@@ -24,11 +24,6 @@ pub struct MetricsConfig {
     pub processes: ProcessListConfig,
 }
 
-// #[derive(Serialize, Deserialize, Debug, Default, Clone)]
-// pub struct GlobalMetricsConfig {
-//     pub tags: HashMap<CompactString, CompactString>,
-// }
-
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
 pub struct ProcessListConfig {
     #[serde(flatten)]

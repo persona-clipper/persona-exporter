@@ -103,13 +103,6 @@ pub fn collect_metrics_as_line_protocol(
                 .as_slice(),
             );
         }
-        // processes.exporter_metrics.iter().for_each(|self_process| {
-        //     processes.exporter_metrics.extend_from_slice(
-        //         LineProtocolBuilder::from_with_name(self_process, "metrics_exporter_monitoring")
-        //             .finish(time)
-        //             .as_slice(),
-        //     );
-        // });
     }
 }
 
@@ -135,25 +128,20 @@ pub async fn send_request<T: AsSendBody>(request: ureq::RequestBuilder<WithBody>
 
     match response {
         Ok(response) => {
-            let response_status = response.status();
-            let reason = response_status
-                .canonical_reason()
-                .unwrap_or("unknown_reason");
-
             debug!("{:#?}", response);
 
-            match response_status.as_u16() {
+            match response.status().as_u16() {
                 100..400 => {
-                    info!("Success response: {} {}", response_status, reason);
+                    info!("Success response: {}", response.status());
                 }
                 400..500 => {
-                    error!("Client side error: {} {}", response_status, reason);
+                    error!("Client side error: {}", response.status());
                 }
                 500..600 => {
-                    error!("Server side error: {} {}", response_status, reason);
+                    error!("Server side error: {}", response.status());
                 }
                 _ => {
-                    warn!("Unknown status code: {} {}", response_status, reason);
+                    warn!("Unknown status code: {}", response.status());
                 }
             }
         }
@@ -185,13 +173,6 @@ pub fn initial_tracing(log_level: u8) {
         .with_max_level(level)
         .init();
 }
-
-// pub fn get_host(url: &str) -> String {
-//     if let Ok(parsed_url) = Url::parse(url) {
-//         return parsed_url.host_str().unwrap_or("localhost").to_string();
-//     };
-//     "incorrect_url".to_string()
-// }
 
 pub fn create_metrics_struct_by_config(config: &AgentConfigFile) -> ServerMetrics {
     ServerMetrics {
