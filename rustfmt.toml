@@ -1,7 +1,7 @@
 # Для некоторых правил понадобится nightly версия компилятора Rust
 
 # Издание
-edition = "2021"
+edition = "2024"
 # Максимальная длина строки
 max_width = 100
 
@@ -23,4 +23,4 @@ wrap_comments = true
 #) {
 #   todo!()
 #}
-version = "One"
+#version = "One"

@@ -1,4 +1,7 @@
-use persona_exporter_types::metrics::{structs::disk::{StorageListInfo, StorageMountPointInfo}, traits::Clear};
+use persona_exporter_types::metrics::{
+    structs::disk::{StorageListInfo, StorageMountPointInfo},
+    traits::Clear,
+};
 use sysinfo::Disks;
 
 pub fn collect_storage_list_metrics(disks: &mut Disks, disk_buffer: &mut StorageListInfo) {
@@ -9,8 +12,8 @@ pub fn collect_storage_list_metrics(disks: &mut Disks, disk_buffer: &mut Storage
     }
 }
 
-// pub fn collect_storage_info(mount_points: Vec<StorageMountPointInfo>) -> StorageInfo {
-//   StorageInfo {
+// pub fn collect_storage_info(mount_points: Vec<StorageMountPointInfo>) ->
+// StorageInfo {   StorageInfo {
 //       mount_points: mount_points,
 //       name: Default::default(),
 //       kind: Default::default(),
@@ -27,4 +30,3 @@ pub fn try_collect_disk_metrics(
         collect_storage_list_metrics(d, buf);
     }
 }
-

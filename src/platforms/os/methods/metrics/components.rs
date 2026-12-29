@@ -1,6 +1,6 @@
 use compact_str::ToCompactString;
-use persona_exporter_types::metrics::structs::components::{ComponentInfo, ComponentListInfo};
 use persona_exporter_types::DEFAULT_UNKNOWN_MESSAGE;
+use persona_exporter_types::metrics::structs::components::{ComponentInfo, ComponentListInfo};
 use persona_exporter_types::metrics::traits::Clear;
 use sysinfo::Components;
 
@@ -35,5 +35,3 @@ pub fn try_collect_components_metrics(
         collect_components_metrics(c, buf);
     }
 }
-
-

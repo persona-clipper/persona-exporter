@@ -1,5 +1,5 @@
-use persona_exporter_types::metrics::structs::network::NetworkInfo;
 use persona_exporter_types::DEFAULT_UNKNOWN_MESSAGE;
+use persona_exporter_types::metrics::structs::network::NetworkInfo;
 use persona_exporter_types::metrics::traits::Clear;
 use sysinfo::Networks;
 
@@ -16,7 +16,9 @@ pub fn collect_network_metrics(networks: &mut Networks, network_info_buffer: &mu
     if let Some(interface) = main_interface
         && let Some(data) = networks.get(&interface)
     {
-        network_info_buffer.interface_name.push_str(&interface.to_string_lossy());
+        network_info_buffer
+            .interface_name
+            .push_str(&interface.to_string_lossy());
         network_info_buffer.total_rx_bytes = data.total_received();
         network_info_buffer.total_tx_bytes = data.total_transmitted();
         network_info_buffer.total_rx_packets = data.total_packets_transmitted();

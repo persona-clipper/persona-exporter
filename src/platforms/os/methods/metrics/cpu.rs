@@ -1,5 +1,8 @@
 use compact_str::ToCompactString;
-use persona_exporter_types::metrics::{structs::cpu::{CpuListInfo, CpuThreadInfo}, traits::Clear};
+use persona_exporter_types::metrics::{
+    structs::cpu::{CpuListInfo, CpuThreadInfo},
+    traits::Clear,
+};
 use sysinfo::System;
 
 pub fn collect_cpus_metrics(

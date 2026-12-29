@@ -10,7 +10,10 @@ use persona_exporter_types::metrics::structs::server::ServerMetrics;
 use persona_exporter_types::metrics::structs::system::SystemInfo;
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
-use sysinfo::{Components, CpuRefreshKind, DiskRefreshKind, Disks, MemoryRefreshKind, Networks, ProcessRefreshKind, System, UpdateKind};
+use sysinfo::{
+    Components, CpuRefreshKind, DiskRefreshKind, Disks, MemoryRefreshKind, Networks,
+    ProcessRefreshKind, System, UpdateKind,
+};
 use ureq::config::Config;
 
 /// Since a trait signature cannot be used directly as a field type,
@@ -50,13 +53,16 @@ where
         let sys_context = if (config.metrics.cpu.settings.enabled
             || config.metrics.memory.settings.enabled
             || config.metrics.processes.settings.enabled
-            || config.metrics.system.settings.enabled) && let Ok(snapshot) = System::new()
+            || config.metrics.system.settings.enabled)
+            && let Ok(snapshot) = System::new()
         {
-           Some(SystemContext {
-               snapshot,
-               refresh_kinds: RefreshKindContext::new(&config.metrics),
-           })
-        } else { None };
+            Some(SystemContext {
+                snapshot,
+                refresh_kinds: RefreshKindContext::new(&config.metrics),
+            })
+        } else {
+            None
+        };
 
         let disks = config
             .metrics
@@ -64,14 +70,17 @@ where
             .settings
             .enabled
             .then(|| {
-                let Ok(disks) =
-                    Disks::new_with_refreshed_list()
-                        .inspect_err(|e| tracing::warn!("Failed to initialize disks observer: {e}")) else { return None };
+                let Ok(disks) = Disks::new_with_refreshed_list()
+                    .inspect_err(|e| tracing::warn!("Failed to initialize disks observer: {e}"))
+                else {
+                    return None;
+                };
                 // else {
                 //     return None
                 // };
                 Some(disks)
-            }).flatten();
+            })
+            .flatten();
 
         let networks = config
             .metrics
@@ -79,14 +88,17 @@ where
             .settings
             .enabled
             .then(|| {
-                let Ok(networks) =
-                    Networks::new_with_refreshed_list()
-                        .inspect_err(|e| tracing::warn!("Failed to initialize network observer: {e}")) else { return None };
+                let Ok(networks) = Networks::new_with_refreshed_list()
+                    .inspect_err(|e| tracing::warn!("Failed to initialize network observer: {e}"))
+                else {
+                    return None;
+                };
                 // else {
                 //     return None
                 // };
                 Some(networks)
-            }).flatten();
+            })
+            .flatten();
 
         let components = config
             .metrics
@@ -94,12 +106,15 @@ where
             .settings
             .enabled
             .then(|| {
-                let Ok(components) =
-                    Components::new_with_refreshed_list()
-                        .inspect_err(|e| tracing::warn!("Failed to initialize components observer: {e}")) else { return None };
+                let Ok(components) = Components::new_with_refreshed_list().inspect_err(|e| {
+                    tracing::warn!("Failed to initialize components observer: {e}")
+                }) else {
+                    return None;
+                };
 
                 Some(components)
-            }).flatten();
+            })
+            .flatten();
 
         let metrics_snapshots = MetricsSnapshots {
             components,
@@ -161,7 +176,6 @@ pub struct MetricsSnapshots {
     pub disks: Option<sysinfo::Disks>,
     pub system_context: Option<SystemContext>,
 }
-
 
 #[allow(clippy::struct_excessive_bools)]
 /// # Why allow [`clippy::struct_excessive_bools`](https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#struct_excessive_bools)?

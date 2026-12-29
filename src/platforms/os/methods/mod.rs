@@ -5,7 +5,8 @@ pub mod metrics;
 use crate::config::AgentConfigFile;
 use crate::platforms::os::methods::arguments::RequestBodyOptions;
 use influxdb_line_protocol::LineProtocolBuilder;
-// use persona_exporter_types::traits::line_protocol::{FromWithMeasurement, IntoWithMeasurement};
+// use persona_exporter_types::traits::line_protocol::{FromWithMeasurement,
+// IntoWithMeasurement};
 use persona_exporter_types::metrics::line_protocol::GlobalTags;
 use persona_exporter_types::metrics::structs::components::ComponentListInfo;
 use persona_exporter_types::metrics::structs::cpu::CpuListInfo;
@@ -16,9 +17,9 @@ use persona_exporter_types::metrics::structs::processes::{ProcessInfo, ProcessLi
 use persona_exporter_types::metrics::structs::server::ServerMetrics;
 use persona_exporter_types::metrics::structs::system::SystemInfo;
 use persona_exporter_types::traits::line_protocol::{FinishLineProtocol, FromWithMeasurement};
-use tracing::{debug, error, info, warn, Level};
-use ureq::typestate::WithBody;
+use tracing::{Level, debug, error, info, warn};
 use ureq::AsSendBody;
+use ureq::typestate::WithBody;
 
 pub fn collect_metrics_as_line_protocol(
     metrics: &ServerMetrics,
@@ -152,7 +153,6 @@ pub async fn send_request<T: AsSendBody>(request: ureq::RequestBuilder<WithBody>
 }
 
 /// # Errors
-///
 //pub fn load_config(
 //    override_config_path: Option<CompactString>,
 //) -> Result<AgentConfigFile, ConfigError> {

@@ -1,6 +1,6 @@
 use compact_str::ToCompactString;
-use persona_exporter_types::metrics::structs::system::{LoadAverage, SystemInfo};
 use persona_exporter_types::DEFAULT_UNKNOWN_MESSAGE;
+use persona_exporter_types::metrics::structs::system::{LoadAverage, SystemInfo};
 use persona_exporter_types::metrics::traits::Clear;
 use sysinfo::System;
 
@@ -24,9 +24,9 @@ pub fn collect_system_metrics(system_metrics_buffer: &mut SystemInfo) {
             .unwrap_or(DEFAULT_UNKNOWN_MESSAGE),
     );
 
-    system_metrics_buffer
-        .kernel_long_version
-        .push_str(&System::kernel_long_version().unwrap_or_else(|_| DEFAULT_UNKNOWN_MESSAGE.to_string()));
+    system_metrics_buffer.kernel_long_version.push_str(
+        &System::kernel_long_version().unwrap_or_else(|_| DEFAULT_UNKNOWN_MESSAGE.to_string()),
+    );
     system_metrics_buffer.cpu_arch.push_str(&System::cpu_arch());
     system_metrics_buffer
         .distribution_id
@@ -43,21 +43,22 @@ pub fn collect_system_metrics(system_metrics_buffer: &mut SystemInfo) {
     // *system_metrics_buffer = SystemInfo {
     //     name: System::name().unwrap_or(DEFAULT_UNKNOWN_MESSAGE.to_string()),
     //     kernel_long_version: System::kernel_long_version(),
-    //     kernel_version: System::kernel_version().unwrap_or(DEFAULT_UNKNOWN_MESSAGE.to_string()),
+    //     kernel_version:
+    // System::kernel_version().unwrap_or(DEFAULT_UNKNOWN_MESSAGE.to_string()),
     //     distribution_id: System::distribution_id(),
     //     distribution_id_like: System::distribution_id_like(),
     //     cpu_arch: System::cpu_arch(),
     //     boot_time: System::boot_time(),
     //     uptime: System::uptime(),
-    //     os_version: System::os_version().unwrap_or(DEFAULT_UNKNOWN_MESSAGE.to_string()),
-    //     host_name: System::host_name().unwrap_or(DEFAULT_UNKNOWN_MESSAGE.to_string()),
+    //     os_version:
+    // System::os_version().unwrap_or(DEFAULT_UNKNOWN_MESSAGE.to_string()),
+    //     host_name:
+    // System::host_name().unwrap_or(DEFAULT_UNKNOWN_MESSAGE.to_string()),
     //     load_average: load_avg,
     // };
 }
 
-pub fn try_collect_system_metrics(
-    sys_buf: &mut Option<SystemInfo>,
-) {
+pub fn try_collect_system_metrics(sys_buf: &mut Option<SystemInfo>) {
     if let Some(s_buf) = sys_buf {
         s_buf.clear_dynamic();
         collect_system_metrics(s_buf);
