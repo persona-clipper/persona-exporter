@@ -26,7 +26,7 @@ pub fn collect_system_metrics(system_metrics_buffer: &mut SystemInfo) {
 
     system_metrics_buffer
         .kernel_long_version
-        .push_str(&System::kernel_long_version().unwrap_or(DEFAULT_UNKNOWN_MESSAGE.to_string()));
+        .push_str(&System::kernel_long_version().unwrap_or_else(|_| DEFAULT_UNKNOWN_MESSAGE.to_string()));
     system_metrics_buffer.cpu_arch.push_str(&System::cpu_arch());
     system_metrics_buffer
         .distribution_id

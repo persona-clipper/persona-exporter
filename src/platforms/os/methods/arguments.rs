@@ -10,7 +10,7 @@ use persona_exporter_types::metrics::structs::server::ServerMetrics;
 use persona_exporter_types::metrics::structs::system::SystemInfo;
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
-use sysinfo::{Component, Components, CpuRefreshKind, DiskRefreshKind, Disks, MemoryRefreshKind, Networks, ProcessRefreshKind, System, UpdateKind};
+use sysinfo::{Components, CpuRefreshKind, DiskRefreshKind, Disks, MemoryRefreshKind, Networks, ProcessRefreshKind, System, UpdateKind};
 use ureq::config::Config;
 
 /// Since a trait signature cannot be used directly as a field type,

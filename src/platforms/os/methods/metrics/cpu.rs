@@ -8,7 +8,7 @@ pub fn collect_cpus_metrics(
     cpu_list_buffer: &mut CpuListInfo,
 ) {
     cpu_list_buffer.global_cpu_usage = f64::from(sys.global_cpu_usage());
-    cpu_list_buffer.threads = sys.cpus().len();
+    cpu_list_buffer.threads = u16::try_from(sys.cpus().len()).unwrap_or(u16::MAX);
     cpu_list_buffer.physical_core_count = physical_core_count;
 
     sys.cpus().iter().for_each(|c| {

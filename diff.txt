@@ -1,0 +1,5326 @@
+diff --git a/.github/ISSUE_TEMPLATE/bug_report.yml b/.github/ISSUE_TEMPLATE/bug_report.yml
+new file mode 100644
+index 0000000..ef68658
+--- /dev/null
++++ b/.github/ISSUE_TEMPLATE/bug_report.yml
+@@ -0,0 +1,43 @@
++name: Bug Report Issue
++description: Report an error or undefined behavior in the code
++title: "[Bug]: "
++labels: ["C-Bug"]
++body:
++  - type: textarea
++    id: description
++    attributes:
++      label: Describe the bug
++      description: A clear and concise description of what the bug is.
++    validations:
++      required: true
++
++  - type: textarea
++    id: reproduce
++    attributes:
++      label: Steps to reproduce
++      description: Steps to reproduce the behavior.
++      placeholder: |
++        1. Go to '...'
++        2. Click on '...'
++        3. Scroll down to '...'
++        4. See error
++      validation:
++        required: true
++
++  - type: textarea
++    id: environment
++    attributes:
++      label: Environment
++      description: Specify your OS, Browser, or package version.
++      placeholder: |
++        - OS: [e.g. macOS 15.0 / NixOS 26.11]
++        - Browser: [e.g. Chrome 131]
++        - Version: [e.g. 1.2.0]
++    validations:
++      required: true
++
++  - type: textarea
++    id: context
++    attributes:
++      label: Screenshots
++      description: Add screenshots, stack traces, or logs to help explain your problem.
+\ No newline at end of file
+diff --git a/.github/ISSUE_TEMPLATE/documentation.yml b/.github/ISSUE_TEMPLATE/documentation.yml
+new file mode 100644
+index 0000000..9524ec7
+--- /dev/null
++++ b/.github/ISSUE_TEMPLATE/documentation.yml
+@@ -0,0 +1,39 @@
++name: Description Issue
++description: Report an error, typo, or missing information in the documentation
++title: "[Docs]: "
++labels: ["C-Documentation"]
++body:
++  - type: dropdown
++    id: doc-type
++    attributes:
++      label: Issue Type
++      options:
++        - Typo or inaccuracy
++        - Outdated information
++        - Missing example or section
++        - Broken link
++    validations:
++      required: true
++
++  - type: input
++    id: page-url
++    attributes:
++      label: Page URL or File Path
++      description: Provide the URL of the page or the path to the file in the repository.
++      placeholder: "https://example.com or docs/setup.md"
++    validations:
++      required: true
++
++  - type: textarea
++    id: description
++    attributes:
++      label: What needs to be fixed or added?
++      description: Describe the issue and, if possible, suggest a revised text.
++    validations:
++      required: true
++
++  - type: textarea
++    id: context
++    attributes:
++      label: Additional context
++      description: Product version, screenshots, or links to related PRs/Issues.
+\ No newline at end of file
+diff --git a/.github/ISSUE_TEMPLATE/feature_request.yml b/.github/ISSUE_TEMPLATE/feature_request.yml
+new file mode 100644
+index 0000000..67bf079
+--- /dev/null
++++ b/.github/ISSUE_TEMPLATE/feature_request.yml
+@@ -0,0 +1,33 @@
++name: Feature Issue
++description: Suggest an idea for this project
++title: "[Feature]: "
++labels: ["C-Enhancement"]
++body:
++  - type: textarea
++    id: problem
++    attributes:
++      label: Is your feature request related to a problem? please describe.
++      description: A clear and concise description of what the problem is.
++      placeholder: "Ex. I'm always frustrated when..."
++    validations:
++      required: true
++
++  - type: textarea
++    id: solution
++    attributes:
++      label: Describe the solution you'd like
++      description: A clear and concise description of what you want to happen.
++    validations:
++      required: true
++
++  - type: textarea
++    id: alternatives
++    attributes:
++      label: Describe alternatives you've considered
++      description: Any alternatives solutions or features you've considered.
++
++  - type: textarea
++    id: context
++    attributes:
++      label: Additional context
++      description: Add any other context, mockups, or screenshots bout the feature request here.
+\ No newline at end of file
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 0c56d7d..4843046 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -35,6 +35,12 @@ jobs:
+             target: x86_64-unknown-linux-gnu
+             artifact_name: persona-exporter-debian
+             asset_name: debian-package
++
++#          - runs-on: ubuntu-latest
++#            for: nixos
++#            target: x86_64-unknown-linux-gnu
++#            artifact_name: persona-exporter-nixos
++#            asset_name: nixos-package
+     steps:
+       - uses: actions/checkout@v4
+       - name: Install Rust for OS
+diff --git a/.github/workflows/test.yml b/.github/workflows/test.yml
+index 1fbdf26..6800b0e 100644
+--- a/.github/workflows/test.yml
++++ b/.github/workflows/test.yml
+@@ -39,4 +39,21 @@ jobs:
+ 
+       - name: Test code
+         run: |
+-          cargo test
+\ No newline at end of file
++          cargo test
++
++  nixos-derivation:
++    runs-on: ubuntu-latest
++    steps:
++      - uses: actions/checkout@v4
++
++      - name: Install Nix
++        uses: determinateSystems/nix-installer-action@v9
++
++      - name: Cache Nix
++        uses: determinateSystems/magic-nix-cache-action@v9
++
++      - name: Test flake.nix
++        run: |
++          nix flake check ./flake.nix
++          nix fmt -- --check ./flake.nix
++          nix build --dry-run ./flake.nix
+\ No newline at end of file
+diff --git a/.gitignore b/.gitignore
+index 8a67bdd..0038df5 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -1,8 +1,11 @@
+-./target
+-./.idea
+-./debian/usr/bin/*
++/target/
+ 
+-./perf.data
+-./perf.data.old
+-./profile.json.gz
+-./flamegraph.svg
+\ No newline at end of file
++/.idea
++/debian/usr/bin/*
++
++/result
++
++/perf.data
++/perf.data.old
++/profile.json.gz
++/flamegraph.svg
+diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
+index 98ff5e2..cc690dc 100644
+--- a/CONTRIBUTING.md
++++ b/CONTRIBUTING.md
+@@ -24,12 +24,37 @@ Create your branches using the 'purpose/functionality' format.
+ 
+ **Example:** "*feature/my-branch*", "*docs/update-system-module*"
+ 
++## Commit naming
++Commits should follow this naming pattern:
++
++```<type>(<scope>): <description>```
++
++Example: 
++
++```refactor(net): Added batching```
++### Type
++
++Specify one of the following commit categories:
++- **feat** (for *features*): New functionality
++- **fix**: Bug fixes
++- **docs**: Changes to documentation
++- **lint** (for *formatting*): Changes to code formatting or style—essentially, any code changes that do not affect functionality
++- **refactor** (for *refactoring*): Code restructuring to improve application optimization or readability
++
++### Scope
++
++Indicates which part of the codebase was modified *(e.g., "auth", "ui", "api", etc.)*
++
++### Description
++
++A brief description of the commit
++
+ ## Pull Request
+ **Before send pull request, check your code:**
+ 
+ check code
+ ```bash
+-cargo check --release
++cargo check
+ ```
+ 
+ check formatting
+@@ -40,8 +65,7 @@ cargo fmt --all -- --check
+ 
+ check documentation
+ ```bash
+-cargo test
+-cargo test --doc
++cargo test --all
+ ```
+ 
+ Now that all tests have passed successfully, you can submit 
+diff --git a/Cargo.lock b/Cargo.lock
+new file mode 100644
+index 0000000..8fe7e75
+--- /dev/null
++++ b/Cargo.lock
+@@ -0,0 +1,3201 @@
++# This file is automatically @generated by Cargo.
++# It is not intended for manual editing.
++version = 4
++
++[[package]]
++name = "aarch32-cpu"
++version = "0.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5db6700cf01549520abec199376115e1ceb6fde1d1de30064f0f230be8a0c305"
++dependencies = [
++ "arbitrary-int 2.2.0",
++ "arm-targets",
++ "bitbybit",
++ "num_enum",
++ "thiserror",
++]
++
++[[package]]
++name = "aead"
++version = "0.5.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d122413f284cf2d62fb1b7db97e02edb8cda96d769b16e443a4f6195e35662b0"
++dependencies = [
++ "crypto-common",
++ "generic-array 0.14.7",
++]
++
++[[package]]
++name = "aes"
++version = "0.8.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b169f7a6d4742236a0a00c541b845991d0ac43e546831af1249753ab4c3aa3a0"
++dependencies = [
++ "cfg-if",
++ "cipher",
++ "cpufeatures",
++]
++
++[[package]]
++name = "aes-gcm"
++version = "0.10.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "831010a0f742e1209b3bcea8fab6a8e149051ba6099432c8cb2cc117dec3ead1"
++dependencies = [
++ "aead",
++ "aes",
++ "cipher",
++ "ctr",
++ "ghash",
++ "subtle",
++]
++
++[[package]]
++name = "aho-corasick"
++version = "1.1.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c982642fa9e8606056828ee9a8505737230110bb1099153c79efe865c59d12ba"
++dependencies = [
++ "memchr",
++]
++
++[[package]]
++name = "arbitrary-int"
++version = "1.3.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "825297538d77367557b912770ca3083f778a196054b3ee63b22673c4a3cae0a5"
++
++[[package]]
++name = "arbitrary-int"
++version = "2.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0ab387a0c4143b4fd3804e193946e78c8ab16cf26c5fde2048e4ac3d618c3b64"
++
++[[package]]
++name = "argh"
++version = "0.1.19"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "211818e820cda9ca6f167a64a5c808837366a6dfd807157c64c1304c486cd033"
++dependencies = [
++ "argh_derive",
++ "argh_shared",
++]
++
++[[package]]
++name = "argh_derive"
++version = "0.1.19"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c442a9d18cef5dde467405d27d461d080d68972d6d0dfd0408265b6749ec427d"
++dependencies = [
++ "argh_shared",
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "argh_shared"
++version = "0.1.19"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e5ade012bac4db278517a0132c8c10c6427025868dca16c801087c28d5a411f1"
++
++[[package]]
++name = "arm-targets"
++version = "0.4.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c0555f30eb9cd1a07d7677d01971da6c74cbbb0f73f0667cbee74e590a68a619"
++
++[[package]]
++name = "arraydeque"
++version = "0.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7d902e3d592a523def97af8f317b08ce16b7ab854c1985a0c671e6f15cebc236"
++
++[[package]]
++name = "as-slice"
++version = "0.1.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "45403b49e3954a4b8428a0ac21a4b7afadccf92bfd96273f1a58cd4812496ae0"
++dependencies = [
++ "generic-array 0.12.4",
++ "generic-array 0.13.3",
++ "generic-array 0.14.7",
++ "stable_deref_trait",
++]
++
++[[package]]
++name = "async-channel"
++version = "2.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "924ed96dd52d1b75e9c1a3e6275715fd320f5f9439fb5a4a11fa51f4221158d2"
++dependencies = [
++ "concurrent-queue",
++ "event-listener-strategy",
++ "futures-core",
++ "pin-project-lite",
++]
++
++[[package]]
++name = "async-executor"
++version = "1.14.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c96bf972d85afc50bf5ab8fe2d54d1586b4e0b46c97c50a0c9e71e2f7bcd812a"
++dependencies = [
++ "async-task",
++ "concurrent-queue",
++ "fastrand",
++ "futures-lite",
++ "pin-project-lite",
++ "slab",
++]
++
++[[package]]
++name = "async-fs"
++version = "2.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8034a681df4aed8b8edbd7fbe472401ecf009251c8b40556b304567052e294c5"
++dependencies = [
++ "async-lock",
++ "blocking",
++ "futures-lite",
++]
++
++[[package]]
++name = "async-io"
++version = "2.6.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "456b8a8feb6f42d237746d4b3e9a178494627745c3c56c6ea55d92ba50d026fc"
++dependencies = [
++ "autocfg",
++ "cfg-if",
++ "concurrent-queue",
++ "futures-io",
++ "futures-lite",
++ "parking",
++ "polling",
++ "rustix",
++ "slab",
++ "windows-sys 0.61.2",
++]
++
++[[package]]
++name = "async-lock"
++version = "3.4.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "290f7f2596bd5b78a9fec8088ccd89180d7f9f55b94b0576823bbbdc72ee8311"
++dependencies = [
++ "event-listener",
++ "event-listener-strategy",
++ "pin-project-lite",
++]
++
++[[package]]
++name = "async-net"
++version = "2.0.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b948000fad4873c1c9339d60f2623323a0cfd3816e5181033c6a5cb68b2accf7"
++dependencies = [
++ "async-io",
++ "blocking",
++ "futures-lite",
++]
++
++[[package]]
++name = "async-process"
++version = "2.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fc50921ec0055cdd8a16de48773bfeec5c972598674347252c0399676be7da75"
++dependencies = [
++ "async-channel",
++ "async-io",
++ "async-lock",
++ "async-signal",
++ "async-task",
++ "blocking",
++ "cfg-if",
++ "event-listener",
++ "futures-lite",
++ "rustix",
++]
++
++[[package]]
++name = "async-signal"
++version = "0.2.14"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "52b5aaafa020cf5053a01f2a60e8ff5dccf550f0f77ec54a4e47285ac2bab485"
++dependencies = [
++ "async-io",
++ "async-lock",
++ "atomic-waker",
++ "cfg-if",
++ "futures-core",
++ "futures-io",
++ "rustix",
++ "signal-hook-registry",
++ "slab",
++ "windows-sys 0.61.2",
++]
++
++[[package]]
++name = "async-task"
++version = "4.7.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8b75356056920673b02621b35afd0f7dda9306d03c79a30f5c56c44cf256e3de"
++
++[[package]]
++name = "async-trait"
++version = "0.1.92"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "82f6aeea286b8eb4dd3431a1be1b59d290ace00f5bfd8e2a159bc2a05e2c1667"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.6",
++]
++
++[[package]]
++name = "atomic-polyfill"
++version = "1.0.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8cf2bce30dfe09ef0bfaef228b9d414faaf7e563035494d7fe092dba54b300f4"
++dependencies = [
++ "critical-section",
++]
++
++[[package]]
++name = "atomic-waker"
++version = "1.1.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
++
++[[package]]
++name = "autocfg"
++version = "1.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
++
++[[package]]
++name = "base16ct"
++version = "0.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4c7f02d4ea65f2c1853089ffd8d2787bdbc63de2f0d29dedbcf8ccdfa0ccd4cf"
++
++[[package]]
++name = "base64"
++version = "0.21.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9d297deb1925b89f2ccc13d7635fa0714f12c87adce1c75356b39ca9b7178567"
++
++[[package]]
++name = "base64"
++version = "0.23.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
++
++[[package]]
++name = "bitbybit"
++version = "1.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ec187a89ab07e209270175faf9e07ceb2755d984954e58a2296e325ddece2762"
++dependencies = [
++ "arbitrary-int 1.3.0",
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "bitflags"
++version = "1.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "bef38d45163c2f1dde094a7dfd33ccf595c92905c8f8f4fdc18d06fb1037718a"
++
++[[package]]
++name = "bitflags"
++version = "2.13.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
++dependencies = [
++ "serde_core",
++]
++
++[[package]]
++name = "block-buffer"
++version = "0.10.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71"
++dependencies = [
++ "generic-array 0.14.7",
++]
++
++[[package]]
++name = "blocking"
++version = "1.7.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a70e4329df6cb94385eed412ec92375c3cdd8a6e502493d1229b6414e4036dfa"
++dependencies = [
++ "async-channel",
++ "async-task",
++ "futures-io",
++ "futures-lite",
++ "piper",
++]
++
++[[package]]
++name = "buffered-io"
++version = "0.6.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6a4372fa7a38648577b85b4a0c2a559be9fbc131ca27f6f2f2cf250a4bd45a03"
++dependencies = [
++ "embedded-io",
++ "embedded-io-async",
++]
++
++[[package]]
++name = "byteorder"
++version = "1.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1fd0f2584146f6f2ef48085050886acf353beff7305ebd1ae69500e27c67f64b"
++
++[[package]]
++name = "bytes"
++version = "1.12.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fc652a48c352aef3ea3aed32080501cf3ef6ed5da78602a020c991775b0aff04"
++
++[[package]]
++name = "castaway"
++version = "0.2.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "dec551ab6e7578819132c713a93c022a05d60159dc86e7a7050223577484c55a"
++dependencies = [
++ "rustversion",
++]
++
++[[package]]
++name = "cc"
++version = "1.6.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f74872d07caf508b30a21f6836e7d7016a2eaf7d9ff4f48deaa58cd8a0407630"
++dependencies = [
++ "find-msvc-tools",
++ "shlex",
++]
++
++[[package]]
++name = "cfg-if"
++version = "1.0.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
++
++[[package]]
++name = "cipher"
++version = "0.4.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "773f3b9af64447d2ce9850330c473515014aa235e6a783b02db81ff39e4a3dad"
++dependencies = [
++ "crypto-common",
++ "inout",
++]
++
++[[package]]
++name = "cobs"
++version = "0.3.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0fa961b519f0b462e3a3b4a34b64d119eeaca1d59af726fe450bbba07a9fc0a1"
++dependencies = [
++ "thiserror",
++]
++
++[[package]]
++name = "compact_str"
++version = "0.10.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "79fcda08c33bb58b97008b2cdada6622500e949e060f5913361763121abd2416"
++dependencies = [
++ "castaway",
++ "cfg-if",
++ "itoa",
++ "serde",
++ "static_assertions",
++ "zmij",
++]
++
++[[package]]
++name = "concurrent-queue"
++version = "2.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4ca0197aee26d1ae37445ee532fefce43251d24cc7c166799f4d46817f1d3973"
++dependencies = [
++ "crossbeam-utils",
++]
++
++[[package]]
++name = "config"
++version = "0.15.27"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "38e9fbc53afcec54441422f1c596cd054655b32e70e1cbac956651b7b175a404"
++dependencies = [
++ "async-trait",
++ "convert_case",
++ "json5",
++ "pathdiff",
++ "ron",
++ "rust-ini",
++ "serde-untagged",
++ "serde_core",
++ "serde_json",
++ "toml",
++ "winnow",
++ "yaml-rust2",
++]
++
++[[package]]
++name = "config-shellexpand"
++version = "0.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b5de15e639f6d64f9d205f8f9a5a77665b53407d64a083f11390942ac25196eb"
++dependencies = [
++ "config",
++ "serde",
++ "shellexpand",
++]
++
++[[package]]
++name = "const-oid"
++version = "0.9.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c2459377285ad874054d797f3ccebf984978aa39129f6eafde5cdc8315b612f8"
++
++[[package]]
++name = "const-oid"
++version = "0.10.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a6ef517f0926dd24a1582492c791b6a4818a4d94e789a334894aa15b0d12f55c"
++
++[[package]]
++name = "const-random"
++version = "0.1.18"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "87e00182fe74b066627d63b85fd550ac2998d4b0bd86bfed477a0ae4c7c71359"
++dependencies = [
++ "const-random-macro",
++]
++
++[[package]]
++name = "const-random-macro"
++version = "0.1.16"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f9d839f2a20b0aee515dc581a6172f2321f96cab76c1a38a4c584a194955390e"
++dependencies = [
++ "getrandom",
++ "once_cell",
++ "tiny-keccak",
++]
++
++[[package]]
++name = "convert_case"
++version = "0.6.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ec182b0ca2f35d8fc196cf3404988fd8b8c739a4d270ff118a398feb0cbec1ca"
++dependencies = [
++ "unicode-segmentation",
++]
++
++[[package]]
++name = "cordyceps"
++version = "0.3.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5b9ab7e0ca1d179628fa0172b2b97203c7fa0cd81be2448bd446fb9559ca9261"
++dependencies = [
++ "loom",
++ "tracing",
++]
++
++[[package]]
++name = "core_detect"
++version = "1.0.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
++
++[[package]]
++name = "cpufeatures"
++version = "0.2.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "59ed5838eebb26a2bb2e58f6d5b5316989ae9d08bab10e0e6d103e656d1b0280"
++dependencies = [
++ "libc",
++]
++
++[[package]]
++name = "critical-section"
++version = "1.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "790eea4361631c5e7d22598ecd5723ff611904e3344ce8720784c93e3d83d40b"
++
++[[package]]
++name = "crossbeam-utils"
++version = "0.8.23"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
++
++[[package]]
++name = "crunchy"
++version = "0.2.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
++
++[[package]]
++name = "crypto-bigint"
++version = "0.5.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0dc92fb57ca44df6db8059111ab3af99a63d5d0f8375d9972e319a379c6bab76"
++dependencies = [
++ "generic-array 0.14.7",
++ "rand_core",
++ "subtle",
++ "zeroize",
++]
++
++[[package]]
++name = "crypto-common"
++version = "0.1.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
++dependencies = [
++ "generic-array 0.14.7",
++ "typenum",
++]
++
++[[package]]
++name = "ctr"
++version = "0.9.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0369ee1ad671834580515889b80f2ea915f23b8be8d0daa4bbaf2ac5c7590835"
++dependencies = [
++ "cipher",
++]
++
++[[package]]
++name = "curve25519-dalek"
++version = "4.1.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "97fb8b7c4503de7d6ae7b42ab72a5a59857b4c937ec27a3d4539dba95b5ab2be"
++dependencies = [
++ "cfg-if",
++ "cpufeatures",
++ "curve25519-dalek-derive",
++ "digest",
++ "fiat-crypto",
++ "rustc_version",
++ "subtle",
++]
++
++[[package]]
++name = "curve25519-dalek-derive"
++version = "0.1.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f46882e17999c6cc590af592290432be3bce0428cb0d5f8b6715e4dc7b383eb3"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "darling"
++version = "0.20.11"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fc7f46116c46ff9ab3eb1597a45688b6715c6e628b5c133e288e709a29bcb4ee"
++dependencies = [
++ "darling_core",
++ "darling_macro",
++]
++
++[[package]]
++name = "darling_core"
++version = "0.20.11"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0d00b9596d185e565c2207a0b01f8bd1a135483d02d9b7b0a54b11da8d53412e"
++dependencies = [
++ "fnv",
++ "ident_case",
++ "proc-macro2",
++ "quote",
++ "strsim",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "darling_macro"
++version = "0.20.11"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fc34b93ccb385b40dc71c6fceac4b2ad23662c7eeb248cf10d529b7e055b6ead"
++dependencies = [
++ "darling_core",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "der"
++version = "0.7.10"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e7c1832837b905bbfb5101e07cc24c8deddf52f93225eee6ead5f4d63d53ddcb"
++dependencies = [
++ "const-oid 0.9.6",
++ "zeroize",
++]
++
++[[package]]
++name = "der"
++version = "0.8.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a878c850e9e421b20262e9b41f9c860e4785fa07541c266b62ff9d1ef998a80a"
++dependencies = [
++ "const-oid 0.10.2",
++ "der_derive",
++ "time",
++]
++
++[[package]]
++name = "der_derive"
++version = "0.8.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "59600e2c2d636fde9b65e99cc6445ac770c63d3628195ff39932b8d6d7409903"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "deranged"
++version = "0.5.8"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7cd812cc2bc1d69d4764bd80df88b4317eaef9e773c75226407d9bc0876b211c"
++
++[[package]]
++name = "digest"
++version = "0.10.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
++dependencies = [
++ "block-buffer",
++ "const-oid 0.9.6",
++ "crypto-common",
++ "subtle",
++]
++
++[[package]]
++name = "dirs"
++version = "6.0.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c3e8aa94d75141228480295a7d0e7feb620b1a5ad9f12bc40be62411e38cce4e"
++dependencies = [
++ "dirs-sys",
++]
++
++[[package]]
++name = "dirs-sys"
++version = "0.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e01a3366d27ee9890022452ee61b2b63a67e6f13f58900b651ff5665f0bb1fab"
++dependencies = [
++ "libc",
++ "option-ext",
++ "redox_users",
++ "windows-sys 0.61.2",
++]
++
++[[package]]
++name = "dispatch2"
++version = "0.3.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1e0e367e4e7da84520dedcac1901e4da967309406d1e51017ae1abfb97adbd38"
++dependencies = [
++ "bitflags 2.13.2",
++ "objc2",
++]
++
++[[package]]
++name = "displaydoc"
++version = "0.2.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c6232dd377dcc64799954cbd3a9bb882e9cdc1308ccd87b1c098f1fb2eaf82a8"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.6",
++]
++
++[[package]]
++name = "dlv-list"
++version = "0.5.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "442039f5147480ba31067cb00ada1adae6892028e40e45fc5de7b7df6dcc1b5f"
++dependencies = [
++ "const-random",
++]
++
++[[package]]
++name = "doc-comment"
++version = "0.3.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "780955b8b195a21ab8e4ac6b60dd1dbdcec1dc6c51c0617964b08c81785e12c9"
++
++[[package]]
++name = "document-features"
++version = "0.2.12"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d4b8a88685455ed29a21542a33abd9cb6510b6b129abadabdcef0f4c55bc8f61"
++dependencies = [
++ "litrs",
++]
++
++[[package]]
++name = "dtoa"
++version = "1.0.11"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4c3cf4824e2d5f025c7b531afcb2325364084a16806f6d47fbc1f5fbd9960590"
++
++[[package]]
++name = "ecdsa"
++version = "0.16.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ee27f32b5c5292967d2d4a9d7f1e0b0aed2c15daded5a60300e4abb9d8020bca"
++dependencies = [
++ "der 0.7.10",
++ "digest",
++ "elliptic-curve",
++ "rfc6979",
++ "signature",
++]
++
++[[package]]
++name = "ed25519"
++version = "2.2.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "115531babc129696a58c64a4fef0a8bf9e9698629fb97e9e40767d235cfbcd53"
++dependencies = [
++ "signature",
++]
++
++[[package]]
++name = "ed25519-dalek"
++version = "2.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "70e796c081cee67dc755e1a36a0a172b897fab85fc3f6bc48307991f64e4eca9"
++dependencies = [
++ "curve25519-dalek",
++ "ed25519",
++ "sha2",
++ "subtle",
++]
++
++[[package]]
++name = "elliptic-curve"
++version = "0.13.8"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b5e6043086bf7973472e0c7dff2142ea0b680d30e18d9cc40f267efbf222bd47"
++dependencies = [
++ "base16ct",
++ "crypto-bigint",
++ "digest",
++ "ff",
++ "generic-array 0.14.7",
++ "group",
++ "hkdf",
++ "rand_core",
++ "sec1",
++ "subtle",
++ "zeroize",
++]
++
++[[package]]
++name = "embassy-executor"
++version = "0.10.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5d0d3b15c9d7dc4fec1d8cb77112472fb008b3b28c51ad23838d83587a6d2f1e"
++dependencies = [
++ "aarch32-cpu",
++ "arm-targets",
++ "cordyceps",
++ "critical-section",
++ "document-features",
++ "embassy-executor-macros",
++ "embassy-executor-timer-queue",
++]
++
++[[package]]
++name = "embassy-executor-macros"
++version = "0.8.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d11a246f53de5f97a387f40ac24726817cd0b6f833e7603baac784f29d6ff276"
++dependencies = [
++ "darling",
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "embassy-executor-timer-queue"
++version = "0.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2fc328bf943af66b80b98755db9106bf7e7471b0cf47dc8559cd9a6be504cc9c"
++
++[[package]]
++name = "embassy-net"
++version = "0.9.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "347bc855bdbdf50ed9c5a1d80e8204badb0ba149b8732dde38e1e9708ed9d313"
++dependencies = [
++ "document-features",
++ "embassy-net-driver",
++ "embassy-sync",
++ "embassy-time",
++ "embedded-io-async",
++ "embedded-nal-async",
++ "heapless 0.9.3",
++ "managed",
++ "smoltcp",
++]
++
++[[package]]
++name = "embassy-net-driver"
++version = "0.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "524eb3c489760508f71360112bca70f6e53173e6fe48fc5f0efd0f5ab217751d"
++
++[[package]]
++name = "embassy-sync"
++version = "0.8.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7bbd85cf5a5ae56bdf26f618364af642d1d0a4e245cdd75cd9aabda382f65a81"
++dependencies = [
++ "cfg-if",
++ "critical-section",
++ "embedded-io-async",
++ "futures-core",
++ "futures-sink",
++ "heapless 0.9.3",
++]
++
++[[package]]
++name = "embassy-time"
++version = "0.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "592b0c143ec626e821d4d90da51a2bd91d559d6c442b7c74a47d368c9e23d97a"
++dependencies = [
++ "cfg-if",
++ "critical-section",
++ "document-features",
++ "embassy-time-driver",
++ "embedded-hal 0.2.7",
++ "embedded-hal 1.0.0",
++ "embedded-hal-async",
++ "futures-core",
++]
++
++[[package]]
++name = "embassy-time-driver"
++version = "0.2.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6ee71af1b3a0deaa53eaf2d39252f83504c853646e472400b763060389b9fcc9"
++dependencies = [
++ "document-features",
++]
++
++[[package]]
++name = "embedded-hal"
++version = "0.2.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "35949884794ad573cf46071e41c9b60efb0cb311e3ca01f7af807af1debc66ff"
++dependencies = [
++ "nb 0.1.3",
++ "void",
++]
++
++[[package]]
++name = "embedded-hal"
++version = "1.0.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "361a90feb7004eca4019fb28352a9465666b24f840f5c3cddf0ff13920590b89"
++
++[[package]]
++name = "embedded-hal-async"
++version = "1.0.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0c4c685bbef7fe13c3c6dd4da26841ed3980ef33e841cddfa15ce8a8fb3f1884"
++dependencies = [
++ "embedded-hal 1.0.0",
++]
++
++[[package]]
++name = "embedded-io"
++version = "0.7.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9eb1aa714776b75c7e67e1da744b81a129b3ff919c8712b5e1b32252c1f07cc7"
++
++[[package]]
++name = "embedded-io-async"
++version = "0.7.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2564b9f813c544241430e147d8bc454815ef9ac998878d30cc3055449f7fd4c0"
++dependencies = [
++ "embedded-io",
++]
++
++[[package]]
++name = "embedded-nal"
++version = "0.9.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c56a28be191a992f28f178ec338a0bf02f63d7803244add736d026a471e6ed77"
++dependencies = [
++ "nb 1.1.0",
++]
++
++[[package]]
++name = "embedded-nal-async"
++version = "0.9.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "eb5a1bd585135d302f8f6d7de329310938093da6271b37a6c94b8798795c0c6d"
++dependencies = [
++ "embedded-io-async",
++ "embedded-nal",
++]
++
++[[package]]
++name = "embedded-tls"
++version = "0.18.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "09d1e46155b61b5b5cc486e01dacc55a623689bded89835965b15436734f078a"
++dependencies = [
++ "aes-gcm",
++ "const-oid 0.10.2",
++ "der 0.8.2",
++ "digest",
++ "ecdsa",
++ "ed25519-dalek",
++ "embedded-io",
++ "embedded-io-async",
++ "generic-array 0.14.7",
++ "heapless 0.6.1",
++ "heapless 0.9.3",
++ "hkdf",
++ "hmac",
++ "p256",
++ "p384",
++ "portable-atomic",
++ "rand_core",
++ "sha2",
++ "signature",
++ "typenum",
++]
++
++[[package]]
++name = "encoding_rs"
++version = "0.8.42"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8e985e0451871ad22fb8d2b6b076e2028a502a0d3950998c2c5c0a4f9b5d9679"
++dependencies = [
++ "cfg-if",
++ "core_detect",
++ "multiversion_no_op",
++ "rustversion",
++ "scopeguard",
++ "simdutf8",
++]
++
++[[package]]
++name = "equivalent"
++version = "1.0.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
++
++[[package]]
++name = "erased-serde"
++version = "0.4.10"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d2add8a07dd6a8d93ff627029c51de145e12686fbc36ecb298ac22e74cf02dec"
++dependencies = [
++ "serde",
++ "serde_core",
++ "typeid",
++]
++
++[[package]]
++name = "errno"
++version = "0.3.14"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
++dependencies = [
++ "libc",
++ "windows-sys 0.61.2",
++]
++
++[[package]]
++name = "event-listener"
++version = "5.4.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5a23add41df1562121a9393cb065eab5146a1242410f23a644851e90cfd669d2"
++dependencies = [
++ "parking",
++ "pin-project-lite",
++]
++
++[[package]]
++name = "event-listener-strategy"
++version = "0.5.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8be9f3dfaaffdae2972880079a491a1a8bb7cbed0b8dd7a347f668b4150a3b93"
++dependencies = [
++ "event-listener",
++ "pin-project-lite",
++]
++
++[[package]]
++name = "fastrand"
++version = "2.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
++
++[[package]]
++name = "ff"
++version = "0.13.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c0b50bfb653653f9ca9095b427bed08ab8d75a137839d9ad64eb11810d5b6393"
++dependencies = [
++ "rand_core",
++ "subtle",
++]
++
++[[package]]
++name = "fiat-crypto"
++version = "0.2.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "28dea519a9695b9977216879a3ebfddf92f1c08c05d984f8996aecd6ecdc811d"
++
++[[package]]
++name = "find-msvc-tools"
++version = "0.1.14"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "aedcfb3409746eddb02b9e19ebda1c3394f759a152e48ee875a0844d1b955484"
++
++[[package]]
++name = "fnv"
++version = "1.0.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
++
++[[package]]
++name = "foldhash"
++version = "0.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
++
++[[package]]
++name = "form_urlencoded"
++version = "1.2.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
++dependencies = [
++ "percent-encoding",
++]
++
++[[package]]
++name = "futures-core"
++version = "0.3.34"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "92d699e522242e69e3003b94ecc1f960f3a5e015aa7c5d7486e65ad01dd94f5e"
++
++[[package]]
++name = "futures-io"
++version = "0.3.34"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "53c0fa8157de1303bfffdaa1cc2a673bfffb60102f76b0ef4441659124373fed"
++
++[[package]]
++name = "futures-lite"
++version = "2.6.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f78e10609fe0e0b3f4157ffab1876319b5b0db102a2c60dc4626306dc46b44ad"
++dependencies = [
++ "fastrand",
++ "futures-core",
++ "futures-io",
++ "parking",
++ "pin-project-lite",
++]
++
++[[package]]
++name = "futures-sink"
++version = "0.3.34"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1944426bf7d03f1d14f708785e4b33efd750b36d48a157b836b3efc15ede8e1d"
++
++[[package]]
++name = "generator"
++version = "0.8.10"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "54ade96dc9003043bce7c035c85a9df5a858bfb2039c5a2e6fdf00f324f6c551"
++dependencies = [
++ "cc",
++ "cfg-if",
++ "libc",
++ "log",
++ "rustversion",
++ "windows-link",
++ "windows-result",
++]
++
++[[package]]
++name = "generic-array"
++version = "0.12.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ffdf9f34f1447443d37393cc6c2b8313aebddcd96906caf34e54c68d8e57d7bd"
++dependencies = [
++ "typenum",
++]
++
++[[package]]
++name = "generic-array"
++version = "0.13.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f797e67af32588215eaaab8327027ee8e71b9dd0b2b26996aedf20c030fce309"
++dependencies = [
++ "typenum",
++]
++
++[[package]]
++name = "generic-array"
++version = "0.14.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a"
++dependencies = [
++ "typenum",
++ "version_check",
++ "zeroize",
++]
++
++[[package]]
++name = "getrandom"
++version = "0.2.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0"
++dependencies = [
++ "cfg-if",
++ "libc",
++ "wasi",
++]
++
++[[package]]
++name = "ghash"
++version = "0.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f0d8a4362ccb29cb0b265253fb0a2728f592895ee6854fd9bc13f2ffda266ff1"
++dependencies = [
++ "opaque-debug",
++ "polyval",
++]
++
++[[package]]
++name = "group"
++version = "0.13.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f0f9ef7462f7c099f518d754361858f86d8a07af53ba9af0fe635bbccb151a63"
++dependencies = [
++ "ff",
++ "rand_core",
++ "subtle",
++]
++
++[[package]]
++name = "hash32"
++version = "0.1.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d4041af86e63ac4298ce40e5cca669066e75b6f1aa3390fe2561ffa5e1d9f4cc"
++dependencies = [
++ "byteorder",
++]
++
++[[package]]
++name = "hash32"
++version = "0.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b0c35f58762feb77d74ebe43bdbc3210f09be9fe6742234d573bacc26ed92b67"
++dependencies = [
++ "byteorder",
++]
++
++[[package]]
++name = "hash32"
++version = "0.3.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "47d60b12902ba28e2730cd37e95b8c9223af2808df9e902d4df49588d1470606"
++dependencies = [
++ "byteorder",
++]
++
++[[package]]
++name = "hashbrown"
++version = "0.14.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e5274423e17b7c9fc20b6e7e208532f9b19825d82dfd615708b70edd83df41f1"
++
++[[package]]
++name = "hashbrown"
++version = "0.16.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "841d1cc9bed7f9236f321df977030373f4a4163ae1a7dbfe1a51a2c1a51d9100"
++dependencies = [
++ "foldhash",
++]
++
++[[package]]
++name = "hashbrown"
++version = "0.17.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
++
++[[package]]
++name = "hashlink"
++version = "0.11.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "824e001ac4f3012dd16a264bec811403a67ca9deb6c102fc5049b32c4574b35f"
++dependencies = [
++ "hashbrown 0.16.1",
++]
++
++[[package]]
++name = "heapless"
++version = "0.6.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "634bd4d29cbf24424d0a4bfcbf80c6960129dc24424752a7d1d1390607023422"
++dependencies = [
++ "as-slice",
++ "generic-array 0.14.7",
++ "hash32 0.1.1",
++ "stable_deref_trait",
++]
++
++[[package]]
++name = "heapless"
++version = "0.7.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cdc6457c0eb62c71aac4bc17216026d8410337c4126773b9c5daba343f17964f"
++dependencies = [
++ "atomic-polyfill",
++ "hash32 0.2.1",
++ "rustc_version",
++ "serde",
++ "spin",
++ "stable_deref_trait",
++]
++
++[[package]]
++name = "heapless"
++version = "0.9.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "25ba4bd83f9415b58b4ed8dc5714c76e626a105be4646c02630ad730ad3b5aa4"
++dependencies = [
++ "hash32 0.3.1",
++ "stable_deref_trait",
++]
++
++[[package]]
++name = "heck"
++version = "0.4.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "95505c38b4572b2d910cecb0281560f54b440a19336cbbcb27bf6ce6adc6f5a8"
++
++[[package]]
++name = "hermit-abi"
++version = "0.5.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e17592d60ebacc7d5e169f4663c5f84f9161cc90328abcfe8456f41e4dfcb284"
++
++[[package]]
++name = "hex"
++version = "0.4.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
++
++[[package]]
++name = "hkdf"
++version = "0.12.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7b5f8eb2ad728638ea2c7d47a21db23b7b58a72ed6a38256b8a1849f15fbbdf7"
++dependencies = [
++ "hmac",
++]
++
++[[package]]
++name = "hmac"
++version = "0.12.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6c49c37c09c17a53d937dfbb742eb3a961d65a994e6bcdcf37e7399d0cc8ab5e"
++dependencies = [
++ "digest",
++]
++
++[[package]]
++name = "http"
++version = "1.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "918d3568bebf352712bc2ef3d46a8bcf1a75b373be6539de198e9105cbbf9ce0"
++dependencies = [
++ "bytes",
++ "itoa",
++]
++
++[[package]]
++name = "httparse"
++version = "1.10.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
++
++[[package]]
++name = "icu_collections"
++version = "2.3.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fa68d21081c4a05d5a901a1c62add574c77048b6a1c67be3b50ce0b60d4ca513"
++dependencies = [
++ "displaydoc",
++ "potential_utf",
++ "utf8_iter",
++ "yoke",
++ "zerofrom",
++ "zerovec",
++]
++
++[[package]]
++name = "icu_locale_core"
++version = "2.3.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d56e28588da92eee5c3201a6eff33fabdd49b62269c8938d4ff050ce4d900deb"
++dependencies = [
++ "displaydoc",
++ "litemap",
++ "tinystr",
++ "writeable",
++ "zerovec",
++]
++
++[[package]]
++name = "icu_normalizer"
++version = "2.3.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "12f9cf5f235641ed274641dd81c3f28d870e276763d0797aeeab72317b1c646f"
++dependencies = [
++ "icu_collections",
++ "icu_normalizer_data",
++ "icu_properties",
++ "icu_provider",
++ "smallvec",
++ "zerovec",
++]
++
++[[package]]
++name = "icu_normalizer_data"
++version = "2.3.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1563da1ed3e0b3bf3d74c9b85917ac9c56464d2f57242270c09c9e752f8021a0"
++
++[[package]]
++name = "icu_properties"
++version = "2.3.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7e7ca276ad3145661a65914e6daf131ca5120cd3dcee8f8f3214b8875184a148"
++dependencies = [
++ "displaydoc",
++ "icu_collections",
++ "icu_locale_core",
++ "icu_properties_data",
++ "icu_provider",
++ "zerotrie",
++ "zerovec",
++]
++
++[[package]]
++name = "icu_properties_data"
++version = "2.3.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e590f038c1464a96894fd6d10127e90a8be4509f56ff7ecef851b15cee0b7caa"
++
++[[package]]
++name = "icu_provider"
++version = "2.3.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d27bbb9d3abbefac45d55f647c9de1d44aafcd1186eb91879afef17c396c3e73"
++dependencies = [
++ "displaydoc",
++ "icu_locale_core",
++ "writeable",
++ "yoke",
++ "zerofrom",
++ "zerotrie",
++ "zerovec",
++]
++
++[[package]]
++name = "ident_case"
++version = "1.0.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b9e0384b61958566e926dc50660321d12159025e767c18e043daf26b70104c39"
++
++[[package]]
++name = "idna"
++version = "1.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3b0875f23caa03898994f6ddc501886a45c7d3d62d04d2d90788d47be1b1e4de"
++dependencies = [
++ "idna_adapter",
++ "smallvec",
++ "utf8_iter",
++]
++
++[[package]]
++name = "idna_adapter"
++version = "1.2.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cb68373c0d6620ef8105e855e7745e18b0d00d3bdb07fb532e434244cdb9a714"
++dependencies = [
++ "icu_normalizer",
++ "icu_properties",
++]
++
++[[package]]
++name = "indexmap"
++version = "2.14.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
++dependencies = [
++ "equivalent",
++ "hashbrown 0.17.1",
++]
++
++[[package]]
++name = "influxdb-line-protocol"
++version = "2.0.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "22fa7ee6be451ea0b1912b962c91c8380835e97cf1584a77e18264e908448dcb"
++dependencies = [
++ "bytes",
++ "log",
++ "nom",
++ "smallvec",
++ "snafu",
++]
++
++[[package]]
++name = "inout"
++version = "0.1.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "879f10e63c20629ecabbb64a8010319738c66a5cd0c29b02d63d272b03751d01"
++dependencies = [
++ "generic-array 0.14.7",
++]
++
++[[package]]
++name = "itoa"
++version = "1.0.18"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
++
++[[package]]
++name = "json5"
++version = "1.3.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "733a844dbd6fef128e98cb4487b887cb55454d92cd9994b1bafe004fabbe670c"
++dependencies = [
++ "serde",
++ "ucd-trie",
++]
++
++[[package]]
++name = "lazy_static"
++version = "1.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
++
++[[package]]
++name = "libc"
++version = "0.2.190"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ce5d3ddc6d3fa000eb1536d85e147bfe31aacaba692ed6a876f95cb7c855be78"
++
++[[package]]
++name = "libmimalloc-sys"
++version = "0.1.49"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6a45a52f43e1c16f667ccfe4dd8c85b7f7c204fd5e3bf46c5b0db9a5c3c0b8e9"
++dependencies = [
++ "cc",
++]
++
++[[package]]
++name = "libredox"
++version = "0.1.25"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "61ff90caf6077a803a240f62fdbe88645a890bbca49ef8174c3cb0404362171d"
++dependencies = [
++ "libc",
++]
++
++[[package]]
++name = "linux-raw-sys"
++version = "0.12.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
++
++[[package]]
++name = "litemap"
++version = "0.8.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
++
++[[package]]
++name = "litrs"
++version = "1.0.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "11d3d7f243d5c5a8b9bb5d6dd2b1602c0cb0b9db1621bafc7ed66e35ff9fe092"
++
++[[package]]
++name = "lock_api"
++version = "0.4.14"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "224399e74b87b5f3557511d98dff8b14089b3dadafcab6bb93eab67d3aace965"
++dependencies = [
++ "scopeguard",
++]
++
++[[package]]
++name = "log"
++version = "0.4.34"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f9f8bd3e56ce4dfc153cf470fffbfa98c7620958b312ca5c3a4b8d5181fd13c6"
++
++[[package]]
++name = "loom"
++version = "0.7.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "419e0dc8046cb947daa77eb95ae174acfbddb7673b4151f56d1eed8e93fbfaca"
++dependencies = [
++ "cfg-if",
++ "generator",
++ "scoped-tls",
++ "tracing",
++ "tracing-subscriber",
++]
++
++[[package]]
++name = "managed"
++version = "0.8.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0ca88d725a0a943b096803bd34e73a4437208b6077654cc4ecb2947a5f91618d"
++
++[[package]]
++name = "matchers"
++version = "0.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d1525a2a28c7f4fa0fc98bb91ae755d1e2d1505079e05539e35bc876b5d65ae9"
++dependencies = [
++ "regex-automata",
++]
++
++[[package]]
++name = "memchr"
++version = "2.8.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
++
++[[package]]
++name = "mimalloc"
++version = "0.1.52"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2d4139bb28d14ad1facf21d5eb8825051b326e172d216b39f6d31df53cc97862"
++dependencies = [
++ "libmimalloc-sys",
++]
++
++[[package]]
++name = "minimal-lexical"
++version = "0.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
++
++[[package]]
++name = "multiversion_no_op"
++version = "1.0.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
++
++[[package]]
++name = "nb"
++version = "0.1.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "801d31da0513b6ec5214e9bf433a77966320625a37860f910be265be6e18d06f"
++dependencies = [
++ "nb 1.1.0",
++]
++
++[[package]]
++name = "nb"
++version = "1.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8d5439c4ad607c3c23abf66de8c8bf57ba8adcd1f129e699851a6e43935d339d"
++
++[[package]]
++name = "nom"
++version = "7.1.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d273983c5a657a70a3e8f2a01329822f3b8c8172b73826411a55751e404a0a4a"
++dependencies = [
++ "memchr",
++ "minimal-lexical",
++]
++
++[[package]]
++name = "nourl"
++version = "0.1.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "bdf177075516a2681d344b047633cd75893126f376469f05a346acf17431eadd"
++
++[[package]]
++name = "ntapi"
++version = "0.4.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c3b335231dfd352ffb0f8017f3b6027a4917f7df785ea2143d8af2adc66980ae"
++dependencies = [
++ "winapi",
++]
++
++[[package]]
++name = "nu-ansi-term"
++version = "0.50.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
++dependencies = [
++ "windows-sys 0.61.2",
++]
++
++[[package]]
++name = "num-conv"
++version = "0.2.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "521739c6d2bac4aa25192232afe6841231376b2b26d4d9fae5ecf8ca5772e441"
++
++[[package]]
++name = "num_enum"
++version = "0.7.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5d0bca838442ec211fa11de3a8b0e0e8f3a4522575b5c4c06ed722e005036f26"
++dependencies = [
++ "num_enum_derive",
++ "rustversion",
++]
++
++[[package]]
++name = "num_enum_derive"
++version = "0.7.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "680998035259dcfcafe653688bf2aa6d3e2dc05e98be6ab46afb089dc84f1df8"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "objc2"
++version = "0.6.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "08849bbd4767dfae9457696856ae1c84fe4e0281bbe4a7abff2d0e06fb7981f8"
++dependencies = [
++ "objc2-encode",
++]
++
++[[package]]
++name = "objc2-core-foundation"
++version = "0.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2a180dd8642fa45cdb7dd721cd4c11b1cadd4929ce112ebd8b9f5803cc79d536"
++dependencies = [
++ "bitflags 2.13.2",
++ "dispatch2",
++ "objc2",
++]
++
++[[package]]
++name = "objc2-encode"
++version = "4.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ef25abbcd74fb2609453eb695bd2f860d389e457f67dc17cafc8b8cbc89d0c33"
++
++[[package]]
++name = "objc2-foundation"
++version = "0.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e3e0adef53c21f888deb4fa59fc59f7eb17404926ee8a6f59f5df0fd7f9f3272"
++dependencies = [
++ "bitflags 2.13.2",
++ "objc2",
++]
++
++[[package]]
++name = "objc2-io-kit"
++version = "0.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "33fafba39597d6dc1fb709123dfa8289d39406734be322956a69f0931c73bb15"
++dependencies = [
++ "libc",
++ "objc2-core-foundation",
++]
++
++[[package]]
++name = "objc2-open-directory"
++version = "0.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "bb82bed227edf5201dfedf072bba4015a33d3d4a98519837295a90f0a23f676d"
++dependencies = [
++ "objc2",
++ "objc2-core-foundation",
++ "objc2-foundation",
++]
++
++[[package]]
++name = "once_cell"
++version = "1.21.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
++
++[[package]]
++name = "opaque-debug"
++version = "0.3.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
++
++[[package]]
++name = "option-ext"
++version = "0.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
++
++[[package]]
++name = "ordered-multimap"
++version = "0.7.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "49203cdcae0030493bad186b28da2fa25645fa276a51b6fec8010d281e02ef79"
++dependencies = [
++ "dlv-list",
++ "hashbrown 0.14.5",
++]
++
++[[package]]
++name = "p256"
++version = "0.13.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c9863ad85fa8f4460f9c48cb909d38a0d689dba1f6f6988a5e3e0d31071bcd4b"
++dependencies = [
++ "ecdsa",
++ "elliptic-curve",
++ "primeorder",
++ "sha2",
++]
++
++[[package]]
++name = "p384"
++version = "0.13.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fe42f1670a52a47d448f14b6a5c61dd78fce51856e68edaa38f7ae3a46b8d6b6"
++dependencies = [
++ "ecdsa",
++ "elliptic-curve",
++ "primeorder",
++ "sha2",
++]
++
++[[package]]
++name = "parking"
++version = "2.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f38d5652c16fde515bb1ecef450ab0f6a219d619a7274976324d5e377f7dceba"
++
++[[package]]
++name = "parking_lot"
++version = "0.12.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "93857453250e3077bd71ff98b6a65ea6621a19bb0f559a85248955ac12c45a1a"
++dependencies = [
++ "lock_api",
++ "parking_lot_core",
++]
++
++[[package]]
++name = "parking_lot_core"
++version = "0.9.12"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2621685985a2ebf1c516881c026032ac7deafcda1a2c9b7850dc81e3dfcb64c1"
++dependencies = [
++ "cfg-if",
++ "libc",
++ "redox_syscall",
++ "smallvec",
++ "windows-link",
++]
++
++[[package]]
++name = "pathdiff"
++version = "0.2.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "df94ce210e5bc13cb6651479fa48d14f601d9858cfe0467f43ae157023b938d3"
++
++[[package]]
++name = "percent-encoding"
++version = "2.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
++
++[[package]]
++name = "persona-exporter"
++version = "0.2.0"
++dependencies = [
++ "argh",
++ "compact_str",
++ "config",
++ "config-shellexpand",
++ "dirs",
++ "embassy-executor",
++ "embassy-net",
++ "embassy-time",
++ "form_urlencoded",
++ "http",
++ "influxdb-line-protocol",
++ "log",
++ "mimalloc",
++ "persona-exporter-types",
++ "postcard",
++ "reqwless",
++ "serde",
++ "serde_json",
++ "smallvec",
++ "smol",
++ "sysinfo",
++ "tracing",
++ "tracing-subscriber",
++ "ureq",
++ "url",
++]
++
++[[package]]
++name = "persona-exporter-types"
++version = "3.0.0"
++dependencies = [
++ "cfg-if",
++ "compact_str",
++ "influxdb-line-protocol",
++ "prometheus-client",
++ "serde",
++ "smallvec",
++ "sysinfo",
++]
++
++[[package]]
++name = "pin-project-lite"
++version = "0.2.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
++
++[[package]]
++name = "piper"
++version = "0.2.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c835479a4443ded371d6c535cbfd8d31ad92c5d23ae9770a61bc155e4992a3c1"
++dependencies = [
++ "atomic-waker",
++ "fastrand",
++ "futures-io",
++]
++
++[[package]]
++name = "pkcs8"
++version = "0.10.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f950b2377845cebe5cf8b5165cb3cc1a5e0fa5cfa3e1f7f55707d8fd82e0a7b7"
++dependencies = [
++ "der 0.7.10",
++ "spki",
++]
++
++[[package]]
++name = "polling"
++version = "3.11.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5d0e4f59085d47d8241c88ead0f274e8a0cb551f3625263c05eb8dd897c34218"
++dependencies = [
++ "cfg-if",
++ "concurrent-queue",
++ "hermit-abi",
++ "pin-project-lite",
++ "rustix",
++ "windows-sys 0.61.2",
++]
++
++[[package]]
++name = "polyval"
++version = "0.6.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9d1fe60d06143b2430aa532c94cfe9e29783047f06c0d7fd359a9a51b729fa25"
++dependencies = [
++ "cfg-if",
++ "cpufeatures",
++ "opaque-debug",
++ "universal-hash",
++]
++
++[[package]]
++name = "portable-atomic"
++version = "1.15.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
++
++[[package]]
++name = "postcard"
++version = "1.1.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6764c3b5dd454e283a30e6dfe78e9b31096d9e32036b5d1eaac7a6119ccb9a24"
++dependencies = [
++ "cobs",
++ "heapless 0.7.17",
++ "serde",
++]
++
++[[package]]
++name = "potential_utf"
++version = "0.1.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d83eb9bc6d8e5cf568e7a1101d60ee05e81ed50ea106026f3d18deeb046d7661"
++dependencies = [
++ "zerovec",
++]
++
++[[package]]
++name = "powerfmt"
++version = "0.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4a6394b9e965e73d0a289ee54f589087e2c676aedf60885baf52c76b771e4958"
++
++[[package]]
++name = "ppv-lite86"
++version = "0.2.21"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "85eae3c4ed2f50dcfe72643da4befc30deadb458a9b590d720cde2f2b1e97da9"
++dependencies = [
++ "zerocopy",
++]
++
++[[package]]
++name = "primeorder"
++version = "0.13.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "353e1ca18966c16d9deb1c69278edbc5f194139612772bd9537af60ac231e1e6"
++dependencies = [
++ "elliptic-curve",
++]
++
++[[package]]
++name = "proc-macro2"
++version = "1.0.107"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
++dependencies = [
++ "unicode-ident",
++]
++
++[[package]]
++name = "prometheus-client"
++version = "0.25.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1784dc11a05f5a8f57c4a62915686be140f24f70301290b997e317241fa9ffc2"
++dependencies = [
++ "dtoa",
++ "itoa",
++ "parking_lot",
++ "prometheus-client-derive-encode",
++]
++
++[[package]]
++name = "prometheus-client-derive-encode"
++version = "0.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "01e34894696ff94f64a20c2c373a6440903e9c2789a303d68ec6e6f953f890e4"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.6",
++]
++
++[[package]]
++name = "quote"
++version = "1.0.47"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
++dependencies = [
++ "proc-macro2",
++]
++
++[[package]]
++name = "rand_chacha"
++version = "0.3.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e6c10a63a0fa32252be49d21e7709d4d4baf8d231c2dbce1eaa8141b9b127d88"
++dependencies = [
++ "ppv-lite86",
++ "rand_core",
++]
++
++[[package]]
++name = "rand_core"
++version = "0.6.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c"
++
++[[package]]
++name = "redox_syscall"
++version = "0.5.18"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ed2bf2547551a7053d6fdfafda3f938979645c44812fbfcda098faae3f1a362d"
++dependencies = [
++ "bitflags 2.13.2",
++]
++
++[[package]]
++name = "redox_users"
++version = "0.5.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "60dc65c0ff1a7ae1294b0c67b9f14baf70b644404010370171787bfac1038fc0"
++dependencies = [
++ "libredox",
++ "thiserror",
++]
++
++[[package]]
++name = "regex-automata"
++version = "0.4.18"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ad8553b9b26413251cbf30e620595c7a41b3887f03da04579c0e6b0d6a06b4b2"
++dependencies = [
++ "aho-corasick",
++ "memchr",
++ "regex-syntax",
++]
++
++[[package]]
++name = "regex-syntax"
++version = "0.8.11"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
++
++[[package]]
++name = "reqwless"
++version = "0.14.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "836acee7034acc981677b98cd9e6cf123c7d9174be376281c86d8248fe5169eb"
++dependencies = [
++ "base64 0.21.7",
++ "buffered-io",
++ "embedded-io",
++ "embedded-io-async",
++ "embedded-nal-async",
++ "embedded-tls",
++ "heapless 0.9.3",
++ "hex",
++ "httparse",
++ "nourl",
++ "p256",
++ "pkcs8",
++ "rand_chacha",
++ "rand_core",
++]
++
++[[package]]
++name = "rfc6979"
++version = "0.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f8dd2a808d456c4a54e300a23e9f5a67e122c3024119acbfd73e3bf664491cb2"
++dependencies = [
++ "hmac",
++ "subtle",
++]
++
++[[package]]
++name = "ring"
++version = "0.17.14"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7"
++dependencies = [
++ "cc",
++ "cfg-if",
++ "getrandom",
++ "libc",
++ "untrusted",
++ "windows-sys 0.52.0",
++]
++
++[[package]]
++name = "ron"
++version = "0.12.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "81116b9531d61eabc41aeb228e4b6b2435bcca3233b98cf3b3077d4e6e9debb3"
++dependencies = [
++ "bitflags 2.13.2",
++ "once_cell",
++ "serde",
++ "serde_derive",
++ "typeid",
++ "unicode-ident",
++]
++
++[[package]]
++name = "rust-ini"
++version = "0.21.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "796e8d2b6696392a43bea58116b667fb4c29727dc5abd27d6acf338bb4f688c7"
++dependencies = [
++ "cfg-if",
++ "ordered-multimap",
++]
++
++[[package]]
++name = "rustc_version"
++version = "0.4.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cfcb3a22ef46e85b45de6ee7e79d063319ebb6594faafcf1c225ea92ab6e9b92"
++dependencies = [
++ "semver",
++]
++
++[[package]]
++name = "rustix"
++version = "1.1.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "891efababe418670775f199f0d233d84843c227a0949a883ce15b37c78d6629d"
++dependencies = [
++ "bitflags 2.13.2",
++ "errno",
++ "libc",
++ "linux-raw-sys",
++ "windows-sys 0.61.2",
++]
++
++[[package]]
++name = "rustls"
++version = "0.23.46"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf"
++dependencies = [
++ "log",
++ "once_cell",
++ "ring",
++ "rustls-pki-types",
++ "rustls-webpki",
++ "subtle",
++ "zeroize",
++]
++
++[[package]]
++name = "rustls-pki-types"
++version = "1.15.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2f4925028c7eb5d1fcdaf196971378ed9d2c1c4efc7dc5d011256f76c99c0a96"
++dependencies = [
++ "zeroize",
++]
++
++[[package]]
++name = "rustls-webpki"
++version = "0.103.15"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f3c3cf1d8b1e7d4927e2d154c3fcb02979afb9939629c62cd9048d4f07b60ac2"
++dependencies = [
++ "ring",
++ "rustls-pki-types",
++ "untrusted",
++]
++
++[[package]]
++name = "rustversion"
++version = "1.0.23"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
++
++[[package]]
++name = "scoped-tls"
++version = "1.0.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e1cf6437eb19a8f4a6cc0f7dca544973b0b78843adbfeb3683d1a94a0024a294"
++
++[[package]]
++name = "scopeguard"
++version = "1.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
++
++[[package]]
++name = "sec1"
++version = "0.7.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d3e97a565f76233a6003f9f5c54be1d9c5bdfa3eccfb189469f11ec4901c47dc"
++dependencies = [
++ "base16ct",
++ "der 0.7.10",
++ "generic-array 0.14.7",
++ "subtle",
++ "zeroize",
++]
++
++[[package]]
++name = "semver"
++version = "1.0.28"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd"
++
++[[package]]
++name = "serde"
++version = "1.0.229"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
++dependencies = [
++ "serde_core",
++ "serde_derive",
++]
++
++[[package]]
++name = "serde-untagged"
++version = "0.1.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f9faf48a4a2d2693be24c6289dbe26552776eb7737074e6722891fadbe6c5058"
++dependencies = [
++ "erased-serde",
++ "serde",
++ "serde_core",
++ "typeid",
++]
++
++[[package]]
++name = "serde_core"
++version = "1.0.229"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
++dependencies = [
++ "serde_derive",
++]
++
++[[package]]
++name = "serde_derive"
++version = "1.0.229"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.6",
++]
++
++[[package]]
++name = "serde_json"
++version = "1.0.151"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14"
++dependencies = [
++ "itoa",
++ "memchr",
++ "serde",
++ "serde_core",
++ "zmij",
++]
++
++[[package]]
++name = "serde_spanned"
++version = "1.1.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6662b5879511e06e8999a8a235d848113e942c9124f211511b16466ee2995f26"
++dependencies = [
++ "serde_core",
++]
++
++[[package]]
++name = "sha2"
++version = "0.10.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
++dependencies = [
++ "cfg-if",
++ "cpufeatures",
++ "digest",
++]
++
++[[package]]
++name = "sharded-slab"
++version = "0.1.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f40ca3c46823713e0d4209592e8d6e826aa57e928f09752619fc696c499637f6"
++dependencies = [
++ "lazy_static",
++]
++
++[[package]]
++name = "shellexpand"
++version = "3.1.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "32824fab5e16e6c4d86dc1ba84489390419a39f97699852b66480bb87d297ed8"
++dependencies = [
++ "dirs",
++]
++
++[[package]]
++name = "shlex"
++version = "2.0.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
++
++[[package]]
++name = "signal-hook-registry"
++version = "1.4.8"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c4db69cba1110affc0e9f7bcd48bbf87b3f4fc7c61fc9155afd4c469eb3d6c1b"
++dependencies = [
++ "errno",
++ "libc",
++]
++
++[[package]]
++name = "signature"
++version = "2.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "77549399552de45a898a580c1b41d445bf730df867cc44e6c0233bbc4b8329de"
++dependencies = [
++ "digest",
++ "rand_core",
++]
++
++[[package]]
++name = "simdutf8"
++version = "0.1.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
++
++[[package]]
++name = "slab"
++version = "0.4.12"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
++
++[[package]]
++name = "smallvec"
++version = "1.16.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f9395f0f0eee849a9b707b2f06bb92a6a422090e2123bb2ef8e87a0e61892a8e"
++dependencies = [
++ "serde",
++]
++
++[[package]]
++name = "smol"
++version = "2.0.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a33bd3e260892199c3ccfc487c88b2da2265080acb316cd920da72fdfd7c599f"
++dependencies = [
++ "async-channel",
++ "async-executor",
++ "async-fs",
++ "async-io",
++ "async-lock",
++ "async-net",
++ "async-process",
++ "blocking",
++ "futures-lite",
++]
++
++[[package]]
++name = "smoltcp"
++version = "0.13.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5f73d40463bba65efc9adc6370b56df76d563cc46e2482bba58351b4afb7535e"
++dependencies = [
++ "bitflags 1.3.2",
++ "byteorder",
++ "cfg-if",
++ "heapless 0.9.3",
++ "managed",
++]
++
++[[package]]
++name = "snafu"
++version = "0.7.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e4de37ad025c587a29e8f3f5605c00f70b98715ef90b9061a815b9e59e9042d6"
++dependencies = [
++ "doc-comment",
++ "snafu-derive",
++]
++
++[[package]]
++name = "snafu-derive"
++version = "0.7.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "990079665f075b699031e9c08fd3ab99be5029b96f3b78dc0709e8f77e4efebf"
++dependencies = [
++ "heck",
++ "proc-macro2",
++ "quote",
++ "syn 1.0.109",
++]
++
++[[package]]
++name = "spin"
++version = "0.9.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3763264f6b73151db08c50ff20d7d8a0b8796e021cdea7ceedad07b80155fa0e"
++dependencies = [
++ "lock_api",
++]
++
++[[package]]
++name = "spki"
++version = "0.7.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d91ed6c858b01f942cd56b37a94b3e0a1798290327d1236e4d9cf4eaca44d29d"
++dependencies = [
++ "der 0.7.10",
++]
++
++[[package]]
++name = "stable_deref_trait"
++version = "1.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
++
++[[package]]
++name = "static_assertions"
++version = "1.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
++
++[[package]]
++name = "strsim"
++version = "0.11.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
++
++[[package]]
++name = "subtle"
++version = "2.6.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
++
++[[package]]
++name = "syn"
++version = "1.0.109"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "72b64191b275b66ffe2469e8af2c1cfe3bafa67b529ead792a6d0160888b4237"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "unicode-ident",
++]
++
++[[package]]
++name = "syn"
++version = "2.0.119"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "unicode-ident",
++]
++
++[[package]]
++name = "syn"
++version = "3.0.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8593e8e72159ed2257d083c7a454a85cbf854f37a0966d8d483aff8c8a3ebcee"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "unicode-ident",
++]
++
++[[package]]
++name = "synstructure"
++version = "0.14.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "901704edd0dfe137f1987838ee4f259e4e063c31371bdb423f7ae38ec6f77f02"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.6",
++]
++
++[[package]]
++name = "sysinfo"
++version = "0.39.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d2071df9448915b71c4fe6d25deaf1c22f12bd234f01540b77312bb8e41361e6"
++dependencies = [
++ "libc",
++ "memchr",
++ "ntapi",
++ "objc2-core-foundation",
++ "objc2-io-kit",
++ "objc2-open-directory",
++ "windows",
++]
++
++[[package]]
++name = "thiserror"
++version = "2.0.21"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e"
++dependencies = [
++ "thiserror-impl",
++]
++
++[[package]]
++name = "thiserror-impl"
++version = "2.0.21"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.6",
++]
++
++[[package]]
++name = "thread_local"
++version = "1.1.10"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1ad99c4c6d32803332c548b1af0540b357b3f5fc0be8f6c6bfe8b2e6ae784070"
++dependencies = [
++ "cfg-if",
++]
++
++[[package]]
++name = "time"
++version = "0.3.55"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cdb87b95ec50ddfa440816d227a17b2ccbdda963a316a727fda0fc4334f7d134"
++dependencies = [
++ "deranged",
++ "num-conv",
++ "powerfmt",
++ "time-core",
++]
++
++[[package]]
++name = "time-core"
++version = "0.1.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9e1c906769ad99c88eaa54e728060edef082f8e358ff32030cb7c7d315e81109"
++
++[[package]]
++name = "tiny-keccak"
++version = "2.0.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2c9d3793400a45f954c52e73d068316d76b6f4e36977e3fcebb13a2721e80237"
++dependencies = [
++ "crunchy",
++]
++
++[[package]]
++name = "tinystr"
++version = "0.8.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b1e27c91459209c2986af3dcf603a5a74a4368754ce37414f59acc971167f643"
++dependencies = [
++ "displaydoc",
++ "zerovec",
++]
++
++[[package]]
++name = "toml"
++version = "1.1.6+spec-1.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "920602543f0911ab71da12c50d59701da54c196d1a2bf5cb4b75667f137a406a"
++dependencies = [
++ "indexmap",
++ "serde_core",
++ "serde_spanned",
++ "toml_datetime",
++ "toml_parser",
++ "toml_writer",
++ "winnow",
++]
++
++[[package]]
++name = "toml_datetime"
++version = "1.1.1+spec-1.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3165f65f62e28e0115a00b2ebdd37eb6f3b641855f9d636d3cd4103767159ad7"
++dependencies = [
++ "serde_core",
++]
++
++[[package]]
++name = "toml_parser"
++version = "1.1.3+spec-1.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1d38ac1cf9b95face32296c0a3ede1fdc270627c9d9c02a7274dd6d960dc4d56"
++dependencies = [
++ "winnow",
++]
++
++[[package]]
++name = "toml_writer"
++version = "1.1.2+spec-1.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7d56353a2a665ad0f41a421187180aab746c8c325620617ad883a99a1cbe66d2"
++
++[[package]]
++name = "tracing"
++version = "0.1.44"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100"
++dependencies = [
++ "pin-project-lite",
++ "tracing-attributes",
++ "tracing-core",
++]
++
++[[package]]
++name = "tracing-attributes"
++version = "0.1.31"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7490cfa5ec963746568740651ac6781f701c9c5ea257c58e057f3ba8cf69e8da"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "tracing-core"
++version = "0.1.36"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "db97caf9d906fbde555dd62fa95ddba9eecfd14cb388e4f491a66d74cd5fb79a"
++dependencies = [
++ "once_cell",
++ "valuable",
++]
++
++[[package]]
++name = "tracing-log"
++version = "0.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ee855f1f400bd0e5c02d150ae5de3840039a3f54b025156404e34c23c03f47c3"
++dependencies = [
++ "log",
++ "once_cell",
++ "tracing-core",
++]
++
++[[package]]
++name = "tracing-subscriber"
++version = "0.3.23"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cb7f578e5945fb242538965c2d0b04418d38ec25c79d160cd279bf0731c8d319"
++dependencies = [
++ "matchers",
++ "nu-ansi-term",
++ "once_cell",
++ "regex-automata",
++ "sharded-slab",
++ "smallvec",
++ "thread_local",
++ "tracing",
++ "tracing-core",
++ "tracing-log",
++]
++
++[[package]]
++name = "typeid"
++version = "1.0.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "bc7d623258602320d5c55d1bc22793b57daff0ec7efc270ea7d55ce1d5f5471c"
++
++[[package]]
++name = "typenum"
++version = "1.20.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
++
++[[package]]
++name = "ucd-trie"
++version = "0.1.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2896d95c02a80c6d6a5d6e953d479f5ddf2dfdb6a244441010e373ac0fb88971"
++
++[[package]]
++name = "unicode-ident"
++version = "1.0.26"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d245f478577f809a851594d02313b640fb437e0bb33866753cff937863096954"
++
++[[package]]
++name = "unicode-segmentation"
++version = "1.13.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c6f5d3c3b1bf09027a88a6bc961fc00497d651009560b5463668dc81b0fa87a8"
++
++[[package]]
++name = "universal-hash"
++version = "0.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fc1de2c688dc15305988b563c3854064043356019f97a4b46276fe734c4f07ea"
++dependencies = [
++ "crypto-common",
++ "subtle",
++]
++
++[[package]]
++name = "untrusted"
++version = "0.9.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
++
++[[package]]
++name = "ureq"
++version = "3.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cde93ff05758a36a851a398a772b0b79a82fbe3c186a46f2696baaeaf84c966b"
++dependencies = [
++ "base64 0.23.1",
++ "log",
++ "percent-encoding",
++ "rustls",
++ "rustls-pki-types",
++ "ureq-proto",
++ "utf8-zero",
++ "webpki-roots",
++]
++
++[[package]]
++name = "ureq-proto"
++version = "0.6.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "841583fc36089d7d59419568ae157f43a5a03a2e5a81ba87c77d1596ef46e922"
++dependencies = [
++ "base64 0.23.1",
++ "http",
++ "httparse",
++ "log",
++]
++
++[[package]]
++name = "url"
++version = "2.5.8"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed"
++dependencies = [
++ "form_urlencoded",
++ "idna",
++ "percent-encoding",
++]
++
++[[package]]
++name = "utf8-zero"
++version = "0.8.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b8c0a043c9540bae7c578c88f91dda8bd82e59ae27c21baca69c8b191aaf5a6e"
++
++[[package]]
++name = "utf8_iter"
++version = "1.0.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b6c140620e7ffbb22c2dee59cafe6084a59b5ffc27a8859a5f0d494b5d52b6be"
++
++[[package]]
++name = "valuable"
++version = "0.1.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
++
++[[package]]
++name = "version_check"
++version = "0.9.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
++
++[[package]]
++name = "void"
++version = "1.0.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6a02e4885ed3bc0f2de90ea6dd45ebcbb66dacffe03547fadbb0eeae2770887d"
++
++[[package]]
++name = "wasi"
++version = "0.11.1+wasi-snapshot-preview1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b"
++
++[[package]]
++name = "webpki-roots"
++version = "1.0.11"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f5f280bbb2b287bc8e7de7e3852945a0ff50d1bbcb5ed42b6c7a568c546df171"
++dependencies = [
++ "rustls-pki-types",
++]
++
++[[package]]
++name = "winapi"
++version = "0.3.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5c839a674fcd7a98952e593242ea400abe93992746761e38641405d28b00f419"
++dependencies = [
++ "winapi-i686-pc-windows-gnu",
++ "winapi-x86_64-pc-windows-gnu",
++]
++
++[[package]]
++name = "winapi-i686-pc-windows-gnu"
++version = "0.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ac3b87c63620426dd9b991e5ce0329eff545bccbbb34f3be09ff6fb6ab51b7b6"
++
++[[package]]
++name = "winapi-x86_64-pc-windows-gnu"
++version = "0.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "712e227841d057c1ee1cd2fb22fa7e5a5461ae8e48fa2ca79ec42cfc1931183f"
++
++[[package]]
++name = "windows"
++version = "0.62.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "527fadee13e0c05939a6a05d5bd6eec6cd2e3dbd648b9f8e447c6518133d8580"
++dependencies = [
++ "windows-collections",
++ "windows-core",
++ "windows-future",
++ "windows-numerics",
++]
++
++[[package]]
++name = "windows-collections"
++version = "0.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "23b2d95af1a8a14a3c7367e1ed4fc9c20e0a26e79551b1454d72583c97cc6610"
++dependencies = [
++ "windows-core",
++]
++
++[[package]]
++name = "windows-core"
++version = "0.62.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b8e83a14d34d0623b51dce9581199302a221863196a1dde71a7663a4c2be9deb"
++dependencies = [
++ "windows-implement",
++ "windows-interface",
++ "windows-link",
++ "windows-result",
++ "windows-strings",
++]
++
++[[package]]
++name = "windows-future"
++version = "0.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e1d6f90251fe18a279739e78025bd6ddc52a7e22f921070ccdc67dde84c605cb"
++dependencies = [
++ "windows-core",
++ "windows-link",
++ "windows-threading",
++]
++
++[[package]]
++name = "windows-implement"
++version = "0.60.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "053e2e040ab57b9dc951b72c264860db7eb3b0200ba345b4e4c3b14f67855ddf"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "windows-interface"
++version = "0.59.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3f316c4a2570ba26bbec722032c4099d8c8bc095efccdc15688708623367e358"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "windows-link"
++version = "0.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
++
++[[package]]
++name = "windows-numerics"
++version = "0.3.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6e2e40844ac143cdb44aead537bbf727de9b044e107a0f1220392177d15b0f26"
++dependencies = [
++ "windows-core",
++ "windows-link",
++]
++
++[[package]]
++name = "windows-result"
++version = "0.4.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7781fa89eaf60850ac3d2da7af8e5242a5ea78d1a11c49bf2910bb5a73853eb5"
++dependencies = [
++ "windows-link",
++]
++
++[[package]]
++name = "windows-strings"
++version = "0.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7837d08f69c77cf6b07689544538e017c1bfcf57e34b4c0ff58e6c2cd3b37091"
++dependencies = [
++ "windows-link",
++]
++
++[[package]]
++name = "windows-sys"
++version = "0.52.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "282be5f36a8ce781fad8c8ae18fa3f9beff57ec1b52cb3de0789201425d9a33d"
++dependencies = [
++ "windows-targets",
++]
++
++[[package]]
++name = "windows-sys"
++version = "0.61.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
++dependencies = [
++ "windows-link",
++]
++
++[[package]]
++name = "windows-targets"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9b724f72796e036ab90c1021d4780d4d3d648aca59e491e6b98e725b84e99973"
++dependencies = [
++ "windows_aarch64_gnullvm",
++ "windows_aarch64_msvc",
++ "windows_i686_gnu",
++ "windows_i686_gnullvm",
++ "windows_i686_msvc",
++ "windows_x86_64_gnu",
++ "windows_x86_64_gnullvm",
++ "windows_x86_64_msvc",
++]
++
++[[package]]
++name = "windows-threading"
++version = "0.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3949bd5b99cafdf1c7ca86b43ca564028dfe27d66958f2470940f73d86d75b37"
++dependencies = [
++ "windows-link",
++]
++
++[[package]]
++name = "windows_aarch64_gnullvm"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "32a4622180e7a0ec044bb555404c800bc9fd9ec262ec147edd5989ccd0c02cd3"
++
++[[package]]
++name = "windows_aarch64_msvc"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "09ec2a7bb152e2252b53fa7803150007879548bc709c039df7627cabbd05d469"
++
++[[package]]
++name = "windows_i686_gnu"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8e9b5ad5ab802e97eb8e295ac6720e509ee4c243f69d781394014ebfe8bbfa0b"
++
++[[package]]
++name = "windows_i686_gnullvm"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0eee52d38c090b3caa76c563b86c3a4bd71ef1a819287c19d586d7334ae8ed66"
++
++[[package]]
++name = "windows_i686_msvc"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "240948bc05c5e7c6dabba28bf89d89ffce3e303022809e73deaefe4f6ec56c66"
++
++[[package]]
++name = "windows_x86_64_gnu"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "147a5c80aabfbf0c7d901cb5895d1de30ef2907eb21fbbab29ca94c5b08b1a78"
++
++[[package]]
++name = "windows_x86_64_gnullvm"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "24d5b23dc417412679681396f2b49f3de8c1473deb516bd34410872eff51ed0d"
++
++[[package]]
++name = "windows_x86_64_msvc"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
++
++[[package]]
++name = "winnow"
++version = "1.0.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "23b97319f7b8343df12cc98938e5c3eb436064524c8d2b4e30a1d3a36eecdf81"
++dependencies = [
++ "memchr",
++]
++
++[[package]]
++name = "writeable"
++version = "0.6.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
++
++[[package]]
++name = "yaml-rust2"
++version = "0.11.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b36710ce3a279cfce8465dbab826f161675a262950b922cb2c3663852dfe9eb0"
++dependencies = [
++ "arraydeque",
++ "encoding_rs",
++ "hashlink",
++]
++
++[[package]]
++name = "yoke"
++version = "0.8.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "709fe23a0424b6a435d82152b1bd3fdfb0833487d5fa90d05d42762a9891fef5"
++dependencies = [
++ "stable_deref_trait",
++ "yoke-derive",
++ "zerofrom",
++]
++
++[[package]]
++name = "yoke-derive"
++version = "0.8.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ec8ebde2db3681e8c9980cc27822030e68752690ddfa9473e739aeb4dbde6d71"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.6",
++ "synstructure",
++]
++
++[[package]]
++name = "zerocopy"
++version = "0.8.61"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "879fb705ce98c32e41ebdb970fbe1204f8492423b314c6ab0354c3e7b5542866"
++dependencies = [
++ "zerocopy-derive",
++]
++
++[[package]]
++name = "zerocopy-derive"
++version = "0.8.61"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "708882a28301d604fa039cc7727607a98d04c4b86dc76ec9cc683f805d709759"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "zerofrom"
++version = "0.1.8"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0ec05a11813ea801ff6d75110ad09cd0824ddba17dfe17128ea0d5f68e6c5272"
++dependencies = [
++ "zerofrom-derive",
++]
++
++[[package]]
++name = "zerofrom-derive"
++version = "0.1.8"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f75b4683f6c7f45248d4d64056a24298c6281e0993356d7d1b4a1a962ef10d4a"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.6",
++ "synstructure",
++]
++
++[[package]]
++name = "zeroize"
++version = "1.9.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e13084392c5e4bc371903e2935a5eaeed24905a7511356b883835e18a78f6879"
++
++[[package]]
++name = "zerotrie"
++version = "0.2.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4ea269c3bd32f0a32c321907a2ae912ba6f4649bb0fc764a15627e99a7095a3f"
++dependencies = [
++ "displaydoc",
++ "yoke",
++ "zerofrom",
++]
++
++[[package]]
++name = "zerovec"
++version = "0.11.8"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "bb0464e17806c1d976d5cba29399c7f08e516e279e2ba493f63123b5fca67dd8"
++dependencies = [
++ "yoke",
++ "zerofrom",
++ "zerovec-derive",
++]
++
++[[package]]
++name = "zerovec-derive"
++version = "0.11.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "34df6fc39dbd26ddc9c10e6a2984476e13acce22e64e4487636ef494369225da"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.6",
++]
++
++[[package]]
++name = "zmij"
++version = "1.0.23"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+diff --git a/Cargo.toml b/Cargo.toml
+index 6bd3fa3..c9559a9 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -14,24 +14,24 @@ reqwless = "0.14.0"
+ 
+ # Crates for PC (Linux, Windows, MacOS)
+ [target.'cfg(not(target_os = "none"))'.dependencies]
+-#persona-exporter-types = { path = "../persona-exporter-types", features = ["full"] }
+-persona-exporter-types = { version = "3.0.0", features = ["full"]}
++#persona-exporter-entities = { path = "../persona-exporter-entities", features = ["full"] }
++persona-exporter-types = { path = "../persona-exporter-types", features = ["full"]}
+ 
+ influxdb-line-protocol = { version = "2.0.0" }
+-sysinfo = { version = "0.39.3", features = ["system", "disk", "component", "network", "linux-netdevs"], default-features = false }
++sysinfo = { version = "0.40.5", features = ["system", "disk", "component", "network", "linux-netdevs"], default-features = false }
+ smol = "2.0.2"
+ #surf = { version = "2.3.2", features = ["h1-client-rustls"], default-features = false}
+-ureq = { version = "3.4.2", default-features = false, features = ["rustls"] }
++ureq = { version = "3.5.0", default-features = false, features = ["rustls"] }
+ #deboa = { version = "0.1.3", default-features = false }
+ #deboa-smol = { version = "0.1.3", features = ["rust-tls"]}
+ #deboa-extras = "0.1.0"
+ #hyper-body-utils = "0.1.16"
+-form_urlencoded = {  version = "1.2.2", default-features = false }
++form_urlencoded = {  version = "1.2.2", default-features = false, features = ["alloc"] }
+ http = { version = "1.5.0", default-features = false }
+-url = { version = "2.5.8", default-features = false }
++#url = { version = "2.5.8", default-features = false }
+ 
+-mimalloc = "0.1.52"
+-smallvec = { version = "1.16.1" }
++mimalloc = "3.7.3"
++smallvec = { version = "2.0.0" }
+ compact_str = { version = "0.10.0" }
+ 
+ tracing = "0.1.44"
+@@ -40,7 +40,7 @@ argh = { version = "0.1.19", default-features = false, features = ["help"]}
+ 
+ config = { version = "0.15.25", features = ["yaml"], default-features = false}
+ config-shellexpand = {  version = "0.2.0", default-features = false }
+-dirs = "6.0.0"
++dirs = "7.0.0"
+ 
+ # Common crates (for PC & nostd)
+ [dependencies]
+@@ -78,5 +78,5 @@ section = "utility"
+ priority = "optional"
+ #assets = [
+ #    ["../../target/release.yml/persona-exporter", "usr/bin/", "755"],
+-#    { source = "README.md", dest = "usr/share/doc/persona-exporter/README", mode = "644" }
++#    { source = "index.md", dest = "usr/share/doc/persona-exporter/README", mode = "644" }
+ #]
+\ No newline at end of file
+diff --git a/Dockerfile b/Dockerfile
+index 1da6659..196073c 100644
+--- a/Dockerfile
++++ b/Dockerfile
+@@ -3,8 +3,8 @@ WORKDIR /app
+ 
+ COPY Cargo.toml ./
+ 
+-RUN mkdir src/
+-RUN echo "fn main() {}" > src/main.rs
++RUN mkdir srcfsd/
++RUN echo "fn main() {}" > srcfsd/main.rs
+ 
+ RUN cargo build --release
+ 
+diff --git a/README.md b/README.md
+index 7dc324a..1a7c8b2 100644
+--- a/README.md
++++ b/README.md
+@@ -474,6 +474,5 @@ metrics:
+       - [ ] Добавить топ-N процессов в системе по использованию процессора, памяти и т.д. в одном теле метрик
+     - [ ] Поддерживаемые платформы
+       - [ ] Windows Server
+-      - [ ] Linux
++      - [X] Linux
+       - [ ] Микроконтроллеры (**no_std**, *версии устройств будут конкретизированы позже*)
+-        - [ ] Esp32 
+\ No newline at end of file
+diff --git a/flake.lock b/flake.lock
+new file mode 100644
+index 0000000..c0b7b12
+--- /dev/null
++++ b/flake.lock
+@@ -0,0 +1,61 @@
++{
++  "nodes": {
++    "nixpkgs": {
++      "locked": {
++        "lastModified": 1791260994,
++        "narHash": "sha256-Miqqk/ammqnTUxaoCyvtwoPeLbI1ksFyLxi/CazZpWY=",
++        "owner": "nixos",
++        "repo": "nixpkgs",
++        "rev": "151fa4e8ddfdd8dd25d945ad94ed54a13de9f6e4",
++        "type": "github"
++      },
++      "original": {
++        "owner": "nixos",
++        "ref": "nixos-unstable",
++        "repo": "nixpkgs",
++        "type": "github"
++      }
++    },
++    "root": {
++      "inputs": {
++        "nixpkgs": "nixpkgs",
++        "utils": "utils"
++      }
++    },
++    "systems": {
++      "locked": {
++        "lastModified": 1681028828,
++        "narHash": "sha256-Vy1rq5AaRuLzOxct8nz4T6wlgyUR7zLU309k9mBC768=",
++        "owner": "nix-systems",
++        "repo": "default",
++        "rev": "da67096a3b9bf56a91d16901293e51ba5b49a27e",
++        "type": "github"
++      },
++      "original": {
++        "owner": "nix-systems",
++        "repo": "default",
++        "type": "github"
++      }
++    },
++    "utils": {
++      "inputs": {
++        "systems": "systems"
++      },
++      "locked": {
++        "lastModified": 1731533236,
++        "narHash": "sha256-l0KFg5HjrsfsO/JpG+r7fRrqm12kzFHyUHqHCVpMMbI=",
++        "owner": "numtide",
++        "repo": "flake-utils",
++        "rev": "11707dc2f618dd54ca8739b309ec4fc024de578b",
++        "type": "github"
++      },
++      "original": {
++        "owner": "numtide",
++        "repo": "flake-utils",
++        "type": "github"
++      }
++    }
++  },
++  "root": "root",
++  "version": 7
++}
+diff --git a/flake.nix b/flake.nix
+new file mode 100644
+index 0000000..349c04f
+--- /dev/null
++++ b/flake.nix
+@@ -0,0 +1,103 @@
++{
++  description = "Metrics Exporter for Influx DB / Victoria Metrics";
++
++  inputs = {
++    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
++    utils.url = "github:numtide/flake-utils";
++  };
++
++  outputs =
++    {
++      self,
++      nixpkgs,
++      utils,
++      ...
++    }:
++    let
++      # общие данные, доступные и в packages, и в nixosModules
++      cargoToml = builtins.fromTOML (builtins.readFile ./Cargo.toml);
++      projectName = cargoToml.package.name;
++      projectVersion = cargoToml.package.version;
++    in
++    (utils.lib.eachDefaultSystem (
++      system:
++      let
++        pkgs = import nixpkgs { inherit system; };
++      in
++      {
++        packages.default = pkgs.rustPlatform.buildRustPackage rec {
++          pname = projectName;
++          version = projectVersion;
++          src = ./.;
++
++          cargoLock.lockFile = ./Cargo.lock;
++          cargoHash = pkgs.lib.fakeHash;
++
++          nativeBuildInputs = with pkgs; [ pkg-config ];
++          buildInputs = with pkgs; [ openssl ];
++
++          meta = with pkgs.lib; {
++            description = "Metrics exporter for InfluxDB / Victoria Metrics written in Rust";
++            homepage = "https://github.com/persona-clipper/persona-exporter";
++            license = licenses.mit;
++            mainProgram = projectName;
++          };
++        };
++
++        formatter = pkgs.nixfmt-rfc-style;
++      }
++    ))
++    // {
++      nixosModules.default =
++        {
++          config,
++          lib,
++          pkgs,
++          ...
++        }:
++        let
++          cfg = config.services.persona-exporter;
++        in
++        {
++          options.services.persona-exporter = {
++            enable = lib.mkEnableOption "persona-exporter";
++            package = lib.mkOption {
++              type = lib.types.package;
++              default = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
++              description = "The persona-exporter package to use.";
++            };
++          };
++
++          config = lib.mkIf cfg.enable {
++            users.users.persona-exp = {
++              isSystemUser = true;
++              group = "persona-exp";
++              description = "Persona Exporter Service";
++            };
++            users.groups.persona-exp = { };
++
++            systemd.services.persona-exporter = {
++              description = "Persona Exporter";
++              after = [ "network.target" ];
++              wantedBy = [ "multi-user.target" ];
++
++              serviceConfig = {
++                User = "persona-exp";
++                Group = "persona-exp";
++                ConfigurationDirectory = "persona-exporter";
++                ExecStart = "${cfg.package}/bin/${projectName}";
++                Restart = "always";
++                RestartSec = "5s";
++                MemoryMax = "30M";
++                MemoryHigh = "30M";
++                CPUQuota = "5%";
++                ProtectSystem = "full";
++                ProtectHome = true;
++                PrivateTmp = true;
++                NoNewPrivileges = true;
++              };
++            };
++          };
++        };
++    };
++}
+diff --git a/profile.json.gz b/profile.json.gz
+deleted file mode 100644
+index 8260376..0000000
+Binary files a/profile.json.gz and /dev/null differ
+diff --git a/rustfmt.toml b/rustfmt.toml
+new file mode 100644
+index 0000000..e52847e
+--- /dev/null
++++ b/rustfmt.toml
+@@ -0,0 +1,26 @@
++# Для некоторых правил понадобится nightly версия компилятора Rust
++
++# Издание
++edition = "2021"
++# Максимальная длина строки
++max_width = 100
++
++# Форматировать код внутри комментариев документации
++format_code_in_doc_comments = true
++
++# Группировка импортов "use ..."
++reorder_imports = true
++# Группировка модулей "pub mod ..."
++reorder_modules = true
++
++# Форматирование комментариев по max_width
++wrap_comments = true
++
++# Перенос аргументов функции. Каждый новый аргумент пишется с новой строки
++# pub fn some(
++#    one: int
++#    two: bool
++#) {
++#   todo!()
++#}
++version = "One"
+\ No newline at end of file
+diff --git a/src/config/builder/build.rs b/src/config/builder/build.rs
+index 4f1f509..33bc75a 100644
+--- a/src/config/builder/build.rs
++++ b/src/config/builder/build.rs
+@@ -1,4 +1,8 @@
+-use crate::config::*;
++use crate::config::{
++    AgentConfigFile, AgentSection, CommonMetricSetting, ComponentsConfig, CpuConfig, DataType,
++    DisksConfig, ListType, MemoryConfig, MetricsConfig, NetworkConfig, ProcessListConfig,
++    ProcessSortBy, SectionPullModel, SectionPushModel, SendModel, ServerSection, SystemConfig,
++};
+ use compact_str::{CompactString, ToCompactString};
+ use config::{Config, ConfigError};
+ use config_shellexpand::TemplatedFile;
+@@ -11,31 +15,60 @@ use tracing::{info, warn};
+ const CONFIG_FILENAME: &str = "config.yaml";
+ 
+ impl AgentConfigFile {
+-    pub fn new_with(override_config_path: Option<CompactString>) -> Result<Self, ConfigError> {
+-        let config_path: PathBuf = {
+-            // You might set env variable for override default config path
+-            if let Some(override_path) = override_config_path {
+-                PathBuf::from(override_path)
+-            } else {
+-                env::var("PERSONA_EXPORTER_CONFIG_PATH")
+-                    .map(PathBuf::from)
+-                    .unwrap_or_else(|_| {
+-                        // Configuration path for Linux
+-                        if cfg!(target_os = "linux") {
+-                            PathBuf::from("/etc/persona-exporter")
+-                        } else {
+-                            // Configuration path for Windows
+-                            PathBuf::from(
+-                                env::var("ProgramData")
+-                                    .unwrap_or_else(|_| r"C:\Program Data".to_string()),
+-                            )
+-                            .join("PersonaMetrics")
+-                            .join("PersonaExporter")
+-                        }
+-                        .join(CONFIG_FILENAME)
+-                    })
+-            }
+-        };
++    #[must_use]
++    pub fn match_config_path_by_os() -> PathBuf {
++        if cfg!(target_os = "linux") {
++            PathBuf::from("/etc/persona-exporter")
++        } else /* Windows */ {
++            PathBuf::from(env::var("ProgramData").unwrap_or_else(|_| r"C:\ProgramData".to_string()))
++                .join("PersonaMetrics")
++                .join("PersonaExporter")
++        }
++    }
++    /// Configuration initialization. It automatically creates the
++    /// necessary directories and files if they do not exist
++    ///
++    /// # Panics
++    /// Triggers a panic if the program cannot create directories or files, or write default values.
++    ///
++    /// # Errors
++    /// Raises an error if the configuration file fails to parse—for example, if an environment variable
++    /// is not declared or there is a typo in a value or section.
++    pub fn new(override_config_path: Option<CompactString>) -> Result<Self, ConfigError> {
++        // let config_path: PathBuf = {
++        //
++        //     if let Some(override_path) = override_config_path {
++        //         PathBuf::from(override_path)
++        //     } else {
++        //         env::var("PERSONA_EXPORTER_CONFIG_PATH")
++        //             .map(PathBuf::from)
++        //             .unwrap_or_else(|_| {
++        //                 // Configuration path for Linux
++        //                 if cfg!(target_os = "linux") {
++        //                     PathBuf::from("/etc/persona-exporter")
++        //                 } else {
++        //                     // Configuration path for Windows
++        //                     PathBuf::from(
++        //                         env::var("ProgramData")
++        //                             .unwrap_or_else(|_| r"C:\Program Data".to_string()),
++        //                     )
++        //                     .join("PersonaMetrics")
++        //                     .join("PersonaExporter")
++        //                 }
++        //                 .join(CONFIG_FILENAME)
++        //             })
++        //     }
++        // };
++
++        let config_path = override_config_path.map_or_else(
++            || {
++                env::var("PERSONA_EXPORTER_CONFIG_PATH").map_or_else(
++                    |_| Self::match_config_path_by_os().join(CONFIG_FILENAME),
++                    PathBuf::from,
++                )
++            },
++            PathBuf::from,
++        );
+ 
+         if !config_path.exists() {
+             // Require SUDO for write in systems directories
+@@ -48,7 +81,7 @@ impl AgentConfigFile {
+             let write_result = write(&config_path, include_str!("../config.example.yaml"));
+ 
+             match write_result {
+-                Ok(_) => {
++                Ok(()) => {
+                     info!("Successfully insert default config to {:?}", config_path);
+                 }
+                 Err(err) => {
+@@ -77,7 +110,7 @@ impl AgentConfigFile {
+ 
+ impl Default for AgentConfigFile {
+     fn default() -> Self {
+-        AgentConfigFile {
++        Self {
+             agent: AgentSection {
+                 send_model: SendModel::default(),
+                 data_type: DataType::default(),
+@@ -89,8 +122,8 @@ impl Default for AgentConfigFile {
+                     send_interval: 5,
+                     // url_params: Vec::new(),
+                     // http_headers: Vec::new(),
+-                    http_headers_v2: HashMap::default(),
+-                    url_params_v2: HashMap::default(),
++                    http_headers: HashMap::default(),
++                    url_params: HashMap::default(),
+                 },
+                 pull: SectionPullModel {
+                     route: "metrics".to_string(),
+@@ -139,7 +172,7 @@ impl Default for AgentConfigFile {
+ 
+ impl Default for CommonMetricSetting {
+     fn default() -> Self {
+-        CommonMetricSetting {
++        Self {
+             enabled: true,
+             override_interval: None,
+             override_retries_connection: None,
+diff --git a/src/config/builder/cli_types.rs b/src/config/builder/cli_types.rs
+index 8c96cd2..6eb39b7 100644
+--- a/src/config/builder/cli_types.rs
++++ b/src/config/builder/cli_types.rs
+@@ -3,7 +3,7 @@ use compact_str::CompactString;
+ 
+ #[derive(FromArgs, Debug)]
+ #[argh(description = "Persona Exporter CLI")]
+-/// A Metrics exporter (JSON / line_protocol)
++/// A Metrics exporter (JSON / `line_protocol`)
+ pub struct MainCliArguments {
+     #[argh(option, short = 'v', default = "0")]
+     /// log levels
+diff --git a/src/config/builder/types/additional_types.rs b/src/config/builder/types/additional_types.rs
+deleted file mode 100644
+index 8b13789..0000000
+--- a/src/config/builder/types/additional_types.rs
++++ /dev/null
+@@ -1 +0,0 @@
+-
+diff --git a/src/config/builder/types/enums.rs b/src/config/builder/types/enums.rs
+index 8b13789..98aa5dd 100644
+--- a/src/config/builder/types/enums.rs
++++ b/src/config/builder/types/enums.rs
+@@ -1 +1,44 @@
++use serde::{Deserialize, Serialize};
+ 
++#[derive(Serialize, Deserialize, Debug, Default, Clone)]
++#[serde(rename_all = "snake_case")]
++pub enum SendModel {
++    Pull,
++    #[default]
++    Push,
++}
++
++#[derive(Serialize, Deserialize, Debug, Default, PartialEq, Eq, Clone)]
++#[serde(rename_all = "snake_case")]
++pub enum DataType {
++    #[default]
++    Json,
++    LineProtocol,
++    // OpenMetrics,
++}
++
++#[derive(Serialize, Deserialize, Default, Debug, Clone)]
++#[serde(rename_all = "snake_case")]
++pub enum ListType {
++    WhiteList,
++    #[default]
++    IgnoreList,
++}
++
++#[derive(Serialize, Deserialize, Default, Debug, Clone)]
++#[serde(rename_all = "snake_case")]
++pub enum ProcessSortBy {
++    #[default]
++    CpuUsage,
++    Memory,
++    VirtualMemory,
++    RunTime,
++    StartTime,
++}
++
++#[derive(Serialize, Deserialize, Debug, Default, Clone)]
++pub enum SortDirection {
++    #[default]
++    Desc,
++    Asc,
++}
+diff --git a/src/config/builder/types/mod.rs b/src/config/builder/types/mod.rs
+new file mode 100644
+index 0000000..8349552
+--- /dev/null
++++ b/src/config/builder/types/mod.rs
+@@ -0,0 +1,10 @@
++use compact_str::CompactString;
++use std::collections::HashMap;
++pub mod enums;
++pub use enums::*;
++
++pub mod structs;
++pub use structs::*;
++
++pub type HttpHeaders = HashMap<String, String>;
++pub type UrlParams = HashMap<CompactString, CompactString>;
+diff --git a/src/config/builder/types.rs b/src/config/builder/types/structs.rs
+similarity index 64%
+rename from src/config/builder/types.rs
+rename to src/config/builder/types/structs.rs
+index d318617..adf5ddc 100644
+--- a/src/config/builder/types.rs
++++ b/src/config/builder/types/structs.rs
+@@ -1,13 +1,8 @@
+-mod additional_types;
+-mod enums;
+-mod top_level_types;
+-
++use crate::config::{DataType, HttpHeaders, ListType, ProcessSortBy, SendModel, UrlParams};
+ use compact_str::CompactString;
+ use serde::{Deserialize, Serialize};
+ use std::collections::HashMap;
+ 
+-pub type HttpHeaders = HashMap<String, String>;
+-pub type UrlParams = HashMap<CompactString, CompactString>;
+ #[derive(Serialize, Deserialize, Debug, Clone)]
+ pub struct AgentConfigFile {
+     pub agent: AgentSection,
+@@ -29,11 +24,6 @@ pub struct MetricsConfig {
+     pub processes: ProcessListConfig,
+ }
+ 
+-// #[derive(Serialize, Deserialize, Debug, Default, Clone)]
+-// pub struct GlobalMetricsConfig {
+-//     pub tags: HashMap<CompactString, CompactString>,
+-// }
+-
+ #[derive(Serialize, Deserialize, Debug, Default, Clone)]
+ pub struct ProcessListConfig {
+     #[serde(flatten)]
+@@ -46,25 +36,14 @@ pub struct ProcessListConfig {
+ }
+ 
+ // Задел на будущее
+-pub struct EnabledSortByProcessList {
+-    pub cpu_usage: bool,
+-    pub memory: bool,
+-    pub virtual_memory: bool,
+-    pub run_time: bool,
+-    pub start_time: bool,
+-}
+-
+-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+-pub enum SortDirection {
+-    #[default]
+-    Desc,
+-    Asc,
+-}
+-// #[derive(Serialize, Deserialize, Debug, Default, Clone)]
+-// pub struct ProcessListSortConfig {
+-//     pub sort_by: ProcessSortBy,
+-//     pub override_process_limit: Option<usize>,
++// pub struct EnabledSortByProcessList {
++//     pub cpu_usage: bool,
++//     pub memory: bool,
++//     pub virtual_memory: bool,
++//     pub run_time: bool,
++//     pub start_time: bool,
+ // }
++
+ #[derive(Serialize, Deserialize, Debug, Default, Clone)]
+ pub struct MemoryConfig {
+     #[serde(flatten)]
+@@ -139,21 +118,9 @@ pub struct SectionPushModel {
+     // #[serde(default)]
+     // pub http_headers: Vec<HeaderField>,
+     #[serde(default)]
+-    pub http_headers_v2: HttpHeaders,
++    pub http_headers: HttpHeaders,
+     #[serde(default)]
+-    pub url_params_v2: UrlParams,
+-}
+-
+-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+-pub struct HeaderField {
+-    pub key: String,
+-    pub value: String,
+-}
+-
+-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+-pub struct ParamField {
+-    pub key: String,
+-    pub value: String,
++    pub url_params: UrlParams,
+ }
+ 
+ #[derive(Serialize, Deserialize, Debug, Clone)]
+@@ -162,39 +129,3 @@ pub struct CommonMetricSetting {
+     pub override_interval: Option<u32>,
+     pub override_retries_connection: Option<u32>,
+ }
+-
+-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+-#[serde(rename_all = "lowercase")]
+-pub enum SendModel {
+-    Pull,
+-    #[default]
+-    Push,
+-}
+-
+-#[derive(Serialize, Deserialize, Debug, Default, PartialEq, Clone)]
+-#[serde(rename_all = "snake_case")]
+-pub enum DataType {
+-    #[default]
+-    Json,
+-    LineProtocol,
+-    // OpenMetrics,
+-}
+-
+-#[derive(Serialize, Deserialize, Default, Debug, Clone)]
+-#[serde(rename_all = "snake_case")]
+-pub enum ListType {
+-    WhiteList,
+-    #[default]
+-    IgnoreList,
+-}
+-
+-#[derive(Serialize, Deserialize, Default, Debug, Clone)]
+-#[serde(rename_all = "snake_case")]
+-pub enum ProcessSortBy {
+-    #[default]
+-    CpuUsage,
+-    Memory,
+-    VirtualMemory,
+-    RunTime,
+-    StartTime,
+-}
+diff --git a/src/config/builder/types/top_level_types.rs b/src/config/builder/types/top_level_types.rs
+deleted file mode 100644
+index 8b13789..0000000
+--- a/src/config/builder/types/top_level_types.rs
++++ /dev/null
+@@ -1 +0,0 @@
+-
+diff --git a/src/config/config.example.yaml b/src/config/config.example.yaml
+index 0f297cc..c957447 100644
+--- a/src/config/config.example.yaml
++++ b/src/config/config.example.yaml
+@@ -1,31 +1,21 @@
+ server:
+   push:
+-    url: "https://example.com" #
++    url: "https://localhost:8086/api/v2/write"
+     http_headers:
+-      - key: "Content-Type"
+-        value: "application/json"
+-
+         Content-Type: "application/json"
++        Authorization: "text/plain; charset=utf-8"
+     # Your url params, out: https://example.com?example=true&user_id=3
+     url_params:
+-      - key: "example"
+-        value: "true"
+-
+-        example: "true"
+-
+-      - key: "user_id"
+-        value: "3"
+-
+-        user_id: "3"
++        org: "nikita-group"
++        bucket: "nikita-bucket"
++        precision: "ns"
+     # Metric sending interval in seconds
+-    send_interval: 5
+-  # pull:
+-    # Not available
++    send_interval: 10
+ 
+ agent:
+-  # "line_protocol" "json"
+-  data_type: "json"
+-  # "push" / "pull" (soon)
++  # "line_protocol" / "json"
++  data_type: "line_protocol"
++  # "push" / "pull" (soon, default - "push")
+   send_model: "push"
+ 
+ metrics:
+@@ -43,7 +33,7 @@ metrics:
+     enabled: true
+   processes:
+     enabled: true
+-    # Максимальный размер списка процессов (не считая информации о самом экспортере)
++    # Maximum size of the process list (excluding information about the exporter itself)
+     process_limit: 5
+     include_exporter_metrics: true
+     remove_dead_processes: true
+diff --git a/src/config/persona-exp.service b/src/config/persona-exp.service
+index e598b58..ba51180 100644
+--- a/src/config/persona-exp.service
++++ b/src/config/persona-exp.service
+@@ -19,3 +19,4 @@ NoNewPrivileges=true
+ 
+ [Install]
+ WantedBy=multi-user.target
++
+diff --git a/src/lib.rs b/src/lib.rs
+index 988147a..8f0cca2 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,3 +1,9 @@
++// Set up cargo clippy
++#![deny(clippy::all)]
++#![warn(clippy::pedantic)]
++#![warn(clippy::nursery)]
++#![warn(clippy::missing_errors_doc)]
++
+ extern crate core;
+ 
+ pub mod config;
+diff --git a/src/main.rs b/src/main.rs
+index 615615c..2fd8d06 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -11,48 +11,58 @@ async fn main(spawner: embassy_executor::Spawner) {
+ 
+ #[cfg(not(target_os = "none"))]
+ use mimalloc::MiMalloc;
+-use persona_exporter::config::{MainCliArguments, SendModel};
+-use persona_exporter::platforms::os::methods::{initial_tracing, load_config};
++use persona_exporter::config::{AgentConfigFile, MainCliArguments, SendModel};
++use persona_exporter::platforms::os::methods::{create_metrics_struct_by_config, initial_tracing};
+ use tracing::info;
++use persona_exporter::platforms::os::methods::arguments::GlobalContext;
++use persona_exporter::platforms::os::methods::metrics::processes::get_sort_closure;
+ 
+ #[global_allocator]
+ static GLOBAL: MiMalloc = MiMalloc;
+ fn main() {
+-    println!(
+-        "The exporter is running and collecting metrics. To enable logging, run the program with the `-v 2` flag."
+-    );
+-
+     let args: MainCliArguments = argh::from_env();
+-    let verbose_level = if args.config_test { 2 } else { args.verbose };
+-
+-    initial_tracing(verbose_level);
+ 
+-    let config = match load_config(args.config_path) {
++    let config = match AgentConfigFile::new(args.config_path) {
+         Ok(config) => {
+-            info!("Config parsed successfully");
+             if args.config_test {
+-                println!("OK: Configuration test passed");
++                println!("OK");
+                 exit(0);
+             }
+             config
+         }
+         Err(err) => {
+-            println!("ERR: invalid config: {}", err);
++            println!("FAIL - {}", err);
+             exit(0);
+         }
+     };
++
++    let verbose_level = if args.config_test { 2 } else { args.verbose };
++
++    if verbose_level != 0 {
++        println!(
++            "The exporter is running and collecting metrics. To enable logging, run the program with the `-v 2` flag."
++        );
++    }
++
++    initial_tracing(verbose_level);
++
+     info!("{:#?}", config);
+ 
++    info!("Exporter initialized");
++
++    let sort_by = get_sort_closure(&config.metrics.processes.sort_by);
++    let mut global_context =
++        GlobalContext::new(&config, sort_by, create_metrics_struct_by_config(&config));
++    
+     smol::block_on(async {
+         match config.agent.send_model {
+             SendModel::Push => {
+                 info!("Exporter work send model: PUSH");
+-                os::collector::collect_metrics_for_os(config).await;
++                os::collector::collect_metrics_for_os(&config, &mut global_context).await;
+             }
+             SendModel::Pull => {
+                 info!("Exporter work send model: PULL");
+             }
+         }
+     });
+-    info!("Exporter initialized");
+ }
+diff --git a/src/platforms/os/collector.rs b/src/platforms/os/collector.rs
+index b33d929..1616a86 100644
+--- a/src/platforms/os/collector.rs
++++ b/src/platforms/os/collector.rs
+@@ -1,76 +1,48 @@
+ use crate::config::{AgentConfigFile, DataType};
+-use crate::platforms::os::methods::metrics::processes::*;
+-use core::time;
+-
+-use crate::platforms::os::methods::arguments::{
+-    Buffers, RefreshKindContext, RequestBodyOptions, SystemContext,
++use crate::platforms::os::methods::metrics::processes::{
++    TryCollectProcessesArgs, try_collect_process_list_metrics,
+ };
++use core::time;
++use std::cmp::Ordering;
++use crate::platforms::os::methods::arguments::{GlobalContext, RequestBodyOptions};
+ use crate::platforms::os::methods::{
+-    build_request_body, collect_metrics_as_line_protocol, create_metrics_struct_by_config,
+-    send_request,
++    build_request_body, collect_metrics_as_line_protocol, send_request,
+ };
+ 
+-use crate::platforms::os::methods::metrics::components::collect_components_metrics;
+-use crate::platforms::os::methods::metrics::cpu::collect_cpus_metrics;
+-use crate::platforms::os::methods::metrics::disk::collect_storage_list_metrics;
+-use crate::platforms::os::methods::metrics::memory::collect_memory_metrics;
+-use crate::platforms::os::methods::metrics::network::collect_network_metrics;
+-use crate::platforms::os::methods::metrics::system::collect_system_metrics;
+-use persona_exporter_types::metrics::traits::Clear;
++use crate::platforms::os::methods::metrics::components::try_collect_components_metrics;
++use crate::platforms::os::methods::metrics::cpu::try_collect_cpu_metrics;
++use crate::platforms::os::methods::metrics::disk::try_collect_disk_metrics;
++use crate::platforms::os::methods::metrics::memory::try_collect_memory_metrics;
++use crate::platforms::os::methods::metrics::network::try_collect_network_metrics;
++use crate::platforms::os::methods::metrics::system::try_collect_system_metrics;
+ use smol::stream::StreamExt;
+ use std::time::{Duration, SystemTime};
+-use sysinfo::{Components, Disks, Networks, ProcessesToUpdate, System, get_current_pid};
++use persona_exporter_types::metrics::structs::processes::ProcessInfo;
+ use tracing::{debug, info};
+-
+-pub async fn collect_metrics_for_os(config: AgentConfigFile) {
+-    // CPU, Memory, Processes & System
+-    let mut system_context = (config.metrics.cpu.settings.enabled
+-        || config.metrics.memory.settings.enabled
+-        || config.metrics.processes.settings.enabled
+-        || config.metrics.processes.include_exporter_metrics
+-        || config.metrics.system.settings.enabled)
+-        .then(|| SystemContext {
+-            system_snapshot: System::new(),
+-            refresh_kinds: RefreshKindContext::new(&config),
+-        });
+-
+-    let mut disks = config
+-        .metrics
+-        .disks
+-        .settings
+-        .enabled
+-        .then(Disks::new_with_refreshed_list);
+-    let mut networks = config
+-        .metrics
+-        .network
+-        .settings
+-        .enabled
+-        .then(Networks::new_with_refreshed_list);
+-    let mut components = config
+-        .metrics
+-        .components
+-        .settings
+-        .enabled
+-        .then(Components::new_with_refreshed_list);
+-
+-    // let common_metrics = CommonMetricsInformation {
+-    //     components: components,
+-    //     networks: networks,
+-    //     disks: disks,
+-    //     system: sys,
+-    // };
+-
+-    let additional_headers = &config.server.push.http_headers_v2;
+-    let url_params = &config.server.push.url_params_v2;
++use persona_exporter_types::metrics::line_protocol::GlobalTags;
++use persona_exporter_types::metrics::server::ServerMetrics;
++
++pub async fn collect_metrics_for_os(
++    config: &AgentConfigFile,
++    global_context: &mut GlobalContext<'_, impl Fn(&ProcessInfo, &ProcessInfo) -> Ordering + Send + Sync>
++) {
++    // TODO LIST:
++    // Добавить массив url и send_interval - чтобы один экспортер мой слать метрики на разные url с разной переодичностью.
++    // Как это будет выглядеть:
++    // ...
++    //  targets:
++    //      - urls: ["https://example.com/" "https://example2.com"]
++    //        send_interval: 10s
++    //        timeout: 30s
++    // ...
++
++    // Specific objects for the push model
++    let additional_headers = &config.server.push.http_headers;
++    let url_params = &config.server.push.url_params;
+     let target_url = &config.server.push.url;
+     let await_seconds = config.server.push.send_interval;
+     let mut interval = smol::Timer::interval(Duration::from_secs(await_seconds));
+ 
+-    // let client: Client = surf::Config::new()
+-    //     .set_base_url(Url::parse(target_url).unwrap())
+-    //     .set_timeout(Some(Duration::from_secs(64)))
+-    //     .try_into()
+-    //     .unwrap();
+     let http_client_config = ureq::Agent::config_builder()
+         .timeout_global(Some(time::Duration::from_secs(64)))
+         .build();
+@@ -81,114 +53,175 @@ pub async fn collect_metrics_for_os(config: AgentConfigFile) {
+         get_params: url_params,
+         headers: additional_headers,
+     };
+-
+-    let mut line_protocol_buffer: Vec<u8> = Vec::new();
+-    let mut buffers = Buffers {
+-        metrics: create_metrics_struct_by_config(&config),
+-        ..Buffers::default()
++    let mut process_update_context = TryCollectProcessesArgs {
++        include_exporter_metrics: config.metrics.processes.include_exporter_metrics,
++        sort_by: &global_context.variables.sort_by,
++        process_limit: global_context.variables.process_limit,
++        remove_dead_processes: config.metrics.processes.remove_dead_processes,
++        refresh_kind: None,
+     };
+-    let physical_core_count = System::physical_core_count().unwrap_or(0);
+-    let sort_by = get_sort_closure(&config.metrics.processes.sort_by);
+-    let process_limit = config.metrics.processes.process_limit;
+-    let global_tags = config.metrics.global_tags;
+-    // let mut time: i64;
++
++    // Main
+     while interval.next().await.is_some() {
+         info!("Next metrics created after {} seconds", await_seconds);
+ 
+-        // Метрики требующий sysinfo::System
+-        if let Some(ref mut sys_context) = system_context {
+-            let s = &mut sys_context.system_snapshot;
++        // Метрики требующиe [`sysinfo::System`]
++        if let Some(sys_context) = &mut global_context.snapshots.system_context {
++            let s = &mut sys_context.snapshot;
++            let metrics_buf = &mut global_context.buffers.metrics;
++            process_update_context.refresh_kind = sys_context.refresh_kinds.process_refresh_kind;
++
+             // Здесь не нужна проверка, включена ли та или иная секция метрик в конфиге. Так как если выключена
+             // То buffers.metrics.memory будет равнятся None. Такое поведение заложено ещё в инициализации структуры ServerMetrics
+-            if let Some(ref mut mem_buf) = buffers.metrics.memory {
+-                s.refresh_memory();
+-                // mem_buf.clear_dynamic();
+-                collect_memory_metrics(s, mem_buf);
+-            }
+-            if let Some(ref mut cpu_buf) = buffers.metrics.cpu {
+-                s.refresh_cpu_all();
+-                cpu_buf.clear_dynamic();
+-                collect_cpus_metrics(s, physical_core_count, cpu_buf);
+-            }
+-            if let Some(ref mut system_buf) = buffers.metrics.system {
+-                system_buf.clear_dynamic();
+-                collect_system_metrics(system_buf);
+-            }
+-            if let (Some(process_list_buf), Some(refresh_kind)) = (
+-                &mut buffers.metrics.process_list,
+-                sys_context.refresh_kinds.process_refresh_kind,
+-            ) {
+-                s.refresh_processes_specifics(
+-                    ProcessesToUpdate::All,
+-                    config.metrics.processes.remove_dead_processes,
+-                    refresh_kind,
+-                );
+-                // s.refresh_processes(ProcessesToUpdate::All, false);
+-                process_list_buf.clear_dynamic();
+-
+-                // Информация о процессах
+-                update_process_list_info(s, &mut process_list_buf.process_list);
+-                //// Сортируем по заданной функции aka замыканию
+-                process_list_buf.process_list.sort_unstable_by(&sort_by);
+-                //// Обрезаем готовый массив
+-                process_list_buf.process_list.truncate(process_limit);
+-
+-                // Отдельная информация о самом экспортере
+-                if config.metrics.processes.include_exporter_metrics
+-                    && let (Ok(pid), Some(self_metrics)) =
+-                        (get_current_pid(), &mut process_list_buf.exporter_metrics)
+-                {
+-                    self_metrics.clear_dynamic();
+-                    let process = get_process_by_id(s, pid);
+-                    write_process_info(process, self_metrics);
+-                }
+-            }
+-        }
+-
+-        if let (Some(disk_buffer), Some(d)) = (&mut buffers.metrics.disk, &mut disks) {
+-            d.refresh(false);
+-            disk_buffer.clear_dynamic();
+-            collect_storage_list_metrics(d, disk_buffer);
+-        }
+-        if let (Some(network_buffer), Some(n)) = (&mut buffers.metrics.network, &mut networks) {
+-            n.refresh(false);
+-            network_buffer.clear_dynamic();
+-            collect_network_metrics(n, network_buffer);
+-        }
+-        if let (Some(components_info), Some(c)) = (&mut buffers.metrics.components, &mut components)
+-        {
+-            c.refresh(false);
+-            components_info.clear_dynamic();
+-            collect_components_metrics(c, components_info);
++            try_collect_memory_metrics(s, &mut metrics_buf.memory);
++            try_collect_cpu_metrics(s, &mut metrics_buf.cpu, global_context.variables.physical_core_count);
++            try_collect_system_metrics(&mut metrics_buf.system);
++
++            // if let Some(ref mut mem_buf) = global_context.buffers.metrics.memory {
++            //     s.refresh_memory();
++            //     // mem_buf.clear_dynamic();
++            //     collect_memory_metrics(s, mem_buf);
++            // }
++            // if let Some(ref mut cpu_buf) = global_context.buffers.metrics.cpu {
++            //     s.refresh_cpu_all();
++            //     cpu_buf.clear_dynamic();
++            //     collect_cpus_metrics(s, global_context.variables.physical_core_count, cpu_buf);
++            // }
++            // if let Some(ref mut system_buf) = global_context.buffers.metrics.system {
++            //     system_buf.clear_dynamic();
++            //     collect_system_metrics(system_buf);
++            // }
++
++            try_collect_process_list_metrics(
++                s,
++                &mut global_context.buffers.metrics.process_list,
++                &process_update_context
++            );
++        //     if let (Some(process_list_buf), Some(refresh_kind)) = (
++        //         &mut global_context.buffers.metrics.process_list,
++        //         sys_context.refresh_kinds.process_refresh_kind,
++        //     ) {
++        //         s.refresh_processes_specifics(
++        //             ProcessesToUpdate::All,
++        //             config.metrics.processes.remove_dead_processes,
++        //             refresh_kind,
++        //         );
++        //         // s.refresh_processes(ProcessesToUpdate::All, false);
++        //         process_list_buf.clear_dynamic();
++
++        //         // Информация о процессах
++        //         update_process_list_info(s, &mut process_list_buf.process_list);
++        //         //// Сортируем по заданной функции aka замыканию
++        //         process_list_buf
++        //             .process_list
++        //             .sort_unstable_by(&global_context.variables.sort_by);
++        //         //// Обрезаем готовый массив
++        //         process_list_buf
++        //             .process_list
++        //             .truncate(global_context.variables.process_limit);
++
++        //         // Отдельная информация о самом экспортере
++        //         if config.metrics.processes.include_exporter_metrics
++        //             && let (Ok(pid), Some(self_metrics)) =
++        //                 (get_current_pid(), &mut process_list_buf.exporter_metrics)
++        //         {
++        //             self_metrics.clear_dynamic();
++        //             let process = get_process_by_id(s, pid);
++        //             if let Some(process) = process {
++        //                 write_process_info(process, self_metrics);
++        //             }
++        //         }
++        //     }
+         }
+ 
+-        buffers.metrics.time = SystemTime::now()
+-            .duration_since(SystemTime::UNIX_EPOCH)
+-            .unwrap()
+-            .as_nanos() as i64;
++        try_collect_disk_metrics(
++            &mut global_context.snapshots.disks,
++            &mut global_context.buffers.metrics.disk
++        );
++        try_collect_network_metrics(
++            &mut global_context.snapshots.networks,
++            &mut global_context.buffers.metrics.network,
++        );
++        try_collect_components_metrics(
++            &mut global_context.snapshots.components,
++            &mut global_context.buffers.metrics.components,
++        );
++
++        // if let (Some(disk_buffer), Some(d)) = (
++        //     &mut global_context.buffers.metrics.disk,
++        //     &mut global_context.snapshots.disks,
++        // ) {
++        //     d.refresh(false);
++        //     disk_buffer.clear_dynamic();
++        //     collect_storage_list_metrics(d, disk_buffer);
++        // }
++        // if let (Some(network_buffer), Some(n)) = (
++        //     &mut global_context.buffers.metrics.network,
++        //     &mut global_context.snapshots.networks,
++        // ) {
++        //     n.refresh(false);
++        //     network_buffer.clear_dynamic();
++        //     collect_network_metrics(n, network_buffer);
++        // }
++        // if let (Some(components_info), Some(c)) = (
++        //     &mut global_context.buffers.metrics.components,
++        //     &mut global_context.snapshots.components,
++        // ) {
++        //     c.refresh(false);
++        //     components_info.clear_dynamic();
++        //     collect_components_metrics(c, components_info);
++        // }
++
++        global_context.buffers.metrics.time = get_timestamp();
+ 
+         let request = build_request_body(&request_options);
+         match config.agent.data_type {
+             DataType::LineProtocol => {
+-                line_protocol_buffer.clear();
+-                collect_metrics_as_line_protocol(
+-                    &buffers.metrics,
+-                    &mut line_protocol_buffer,
+-                    &global_tags,
+-                );
++                let mut line_buffer =
++                    std::mem::take(&mut global_context.buffers.line_protocol_buffer);
+ 
+-                info!("Sending data to a specified URL",);
+-                debug!("{:#?}", String::from_utf8(line_protocol_buffer.clone()));
+-
+-                send_request(request, &line_protocol_buffer).await;
++                build_body_as_line_protocol(
++                    &global_context.buffers.metrics,
++                    &mut line_buffer,
++                    global_context.variables.global_tags
++                );
++                send_request(request, &line_buffer).await;
+             }
+             DataType::Json => {
+-                info!("Machine metrics: {:#?}", buffers.metrics);
+-
+-                let json_body = serde_json::json!(buffers.metrics);
++                build_body_as_json(&global_context.buffers.metrics, &mut global_context.buffers.json_buffer);
+ 
+-                send_request(request, &json_body.to_string()).await;
++                send_request(request, &global_context.buffers.json_buffer.to_string()).await;
+             }
+         }
+     }
+ }
++
++pub fn build_body_as_json(
++    metrics: &ServerMetrics,
++    buffer: &mut serde_json::Value,
++) {
++    *buffer = serde_json::json!(metrics);
++    debug!("Machine metrics: {:#?}", buffer);
++}
++
++pub fn build_body_as_line_protocol(
++    metrics: &ServerMetrics,
++    buffer: &mut Vec<u8>,
++    global_tags: &GlobalTags
++) {
++    buffer.clear();
++    collect_metrics_as_line_protocol(
++        metrics, buffer, global_tags
++    );
++    debug!("{:#?}", String::from_utf8(buffer.clone()));
++}
++
++#[must_use]
++pub fn get_timestamp() -> i64 {
++    i64::try_from(
++        SystemTime::now()
++            .duration_since(SystemTime::UNIX_EPOCH)
++            .unwrap_or_default()
++            .as_nanos(),
++    ).unwrap_or_default()
++}
+diff --git a/src/platforms/os/methods/arguments.rs b/src/platforms/os/methods/arguments.rs
+index e4cd724..d3904d2 100644
+--- a/src/platforms/os/methods/arguments.rs
++++ b/src/platforms/os/methods/arguments.rs
+@@ -1,15 +1,128 @@
+-use crate::config::{AgentConfigFile, HttpHeaders, ProcessSortBy, UrlParams};
++use crate::config::{AgentConfigFile, HttpHeaders, MetricsConfig, ProcessSortBy, UrlParams};
++use persona_exporter_types::metrics::line_protocol::GlobalTags;
+ use persona_exporter_types::metrics::structs::components::ComponentListInfo;
+ use persona_exporter_types::metrics::structs::cpu::CpuListInfo;
+ use persona_exporter_types::metrics::structs::disk::StorageListInfo;
+ use persona_exporter_types::metrics::structs::memory::MemoryInfo;
+ use persona_exporter_types::metrics::structs::network::NetworkInfo;
+-use persona_exporter_types::metrics::structs::processes::ProcessListInfo;
++use persona_exporter_types::metrics::structs::processes::{ProcessInfo, ProcessListInfo};
+ use persona_exporter_types::metrics::structs::server::ServerMetrics;
+ use persona_exporter_types::metrics::structs::system::SystemInfo;
+-use sysinfo::{CpuRefreshKind, DiskRefreshKind, MemoryRefreshKind, ProcessRefreshKind, UpdateKind};
++use serde::{Deserialize, Serialize};
++use std::cmp::Ordering;
++use sysinfo::{Component, Components, CpuRefreshKind, DiskRefreshKind, Disks, MemoryRefreshKind, Networks, ProcessRefreshKind, System, UpdateKind};
+ use ureq::config::Config;
+ 
++/// Since a trait signature cannot be used directly as a field type,
++/// it is necessary to use a generic type parameter `F` that implements
++/// that signature;
++///
++/// consequently, any struct that includes a field of
++/// this generic type `F` must also specify the type `F`.
++pub struct GlobalContext<'a, F>
++where
++    F: Fn(&ProcessInfo, &ProcessInfo) -> Ordering + 'a,
++{
++    pub snapshots: MetricsSnapshots,
++    pub buffers: Buffers,
++    pub variables: ConfigContext<'a, F>,
++}
++
++pub struct ConfigContext<'a, F>
++where
++    F: Fn(&ProcessInfo, &ProcessInfo) -> Ordering + 'a,
++{
++    pub physical_core_count: usize,
++    pub sort_by: F,
++    pub process_limit: usize,
++    pub global_tags: &'a GlobalTags,
++}
++
++impl<'a, F> GlobalContext<'a, F>
++where
++    F: Fn(&ProcessInfo, &ProcessInfo) -> Ordering + 'a,
++{
++    pub fn new(
++        config: &'a AgentConfigFile,
++        sort_closure: F,
++        server_metrics: ServerMetrics,
++    ) -> Self {
++        let sys_context = if (config.metrics.cpu.settings.enabled
++            || config.metrics.memory.settings.enabled
++            || config.metrics.processes.settings.enabled
++            || config.metrics.system.settings.enabled) && let Ok(snapshot) = System::new()
++        {
++           Some(SystemContext {
++               snapshot,
++               refresh_kinds: RefreshKindContext::new(&config.metrics),
++           })
++        } else { None };
++
++        let disks = config
++            .metrics
++            .disks
++            .settings
++            .enabled
++            .then(|| {
++                let Ok(disks) =
++                    Disks::new_with_refreshed_list()
++                        .inspect_err(|e| tracing::warn!("Failed to initialize disks observer: {e}")) else { return None };
++                // else {
++                //     return None
++                // };
++                Some(disks)
++            }).flatten();
++
++        let networks = config
++            .metrics
++            .network
++            .settings
++            .enabled
++            .then(|| {
++                let Ok(networks) =
++                    Networks::new_with_refreshed_list()
++                        .inspect_err(|e| tracing::warn!("Failed to initialize network observer: {e}")) else { return None };
++                // else {
++                //     return None
++                // };
++                Some(networks)
++            }).flatten();
++
++        let components = config
++            .metrics
++            .components
++            .settings
++            .enabled
++            .then(|| {
++                let Ok(components) =
++                    Components::new_with_refreshed_list()
++                        .inspect_err(|e| tracing::warn!("Failed to initialize components observer: {e}")) else { return None };
++
++                Some(components)
++            }).flatten();
++
++        let metrics_snapshots = MetricsSnapshots {
++            components,
++            networks,
++            disks,
++            system_context: sys_context,
++        };
++
++        GlobalContext {
++            snapshots: metrics_snapshots,
++            buffers: Buffers {
++                metrics: server_metrics,
++                ..Buffers::default()
++            },
++            variables: ConfigContext {
++                physical_core_count: System::physical_core_count().unwrap_or(1),
++                sort_by: sort_closure,
++                process_limit: config.metrics.processes.process_limit,
++                global_tags: &config.metrics.global_tags,
++            },
++        }
++    }
++}
+ #[derive(Default)]
+ pub struct ToLineProtocolOptions {
+     // pub time: i64,
+@@ -35,25 +148,25 @@ pub struct CollectProcessListOptions {
+     pub process_limit: usize,
+ }
+ 
+-#[derive(Default)]
+-pub struct LineProtocolBuffer {
+-    pub line_protocol_buffer: Vec<u8>,
+-    pub line_protocol_options: ToLineProtocolOptions,
+-}
+-
+-#[derive(Default)]
++#[derive(Default, Serialize, Deserialize)]
+ pub struct Buffers {
+     pub metrics: ServerMetrics,
+-    pub line_protocol: LineProtocolBuffer,
++    pub line_protocol_buffer: Vec<u8>,
++    pub json_buffer: serde_json::Value,
+ }
+ 
+-pub struct CommonMetricsInformation {
++pub struct MetricsSnapshots {
+     pub components: Option<sysinfo::Components>,
+     pub networks: Option<sysinfo::Networks>,
+     pub disks: Option<sysinfo::Disks>,
+-    pub system: Option<sysinfo::System>,
++    pub system_context: Option<SystemContext>,
+ }
+ 
++
++#[allow(clippy::struct_excessive_bools)]
++/// # Why allow [`clippy::struct_excessive_bools`](https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#struct_excessive_bools)?
++/// Because the structure is not a state machine, but an abstraction
++/// over a configuration file section where multiple flags can be enabled.
+ pub struct CommonConfigurations {
+     pub memory_is_enabled: bool,
+     pub system_is_enabled: bool,
+@@ -75,17 +188,16 @@ pub struct RefreshKindContext {
+     pub cpu_refresh_kind: Option<CpuRefreshKind>,
+ }
+ 
+-#[derive(Default)]
++// #[derive(Default)]
+ pub struct SystemContext {
+-    pub system_snapshot: sysinfo::System,
++    pub snapshot: sysinfo::System,
+     pub refresh_kinds: RefreshKindContext,
+ }
+ 
+ impl RefreshKindContext {
+-    pub fn new(config: &AgentConfigFile) -> Self {
+-        let cfg = &config.metrics;
+-
+-        let process_refresh_kind = cfg.processes.settings.enabled.then(|| {
++    #[must_use]
++    pub fn new(metrics_config: &MetricsConfig) -> Self {
++        let process_refresh_kind = metrics_config.processes.settings.enabled.then(|| {
+             ProcessRefreshKind::nothing()
+                 .with_user(UpdateKind::OnlyIfNotSet)
+                 .with_memory()
+@@ -93,7 +205,7 @@ impl RefreshKindContext {
+                 .with_disk_usage()
+         });
+ 
+-        RefreshKindContext {
++        Self {
+             process_refresh_kind,
+             disk_refresh_kind: None,
+             memory_refresh_kind: None,
+diff --git a/src/platforms/os/methods/context.rs b/src/platforms/os/methods/context.rs
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/platforms/os/methods/metrics/components.rs b/src/platforms/os/methods/metrics/components.rs
+index f59f0ab..6f51994 100644
+--- a/src/platforms/os/methods/metrics/components.rs
++++ b/src/platforms/os/methods/metrics/components.rs
+@@ -1,6 +1,7 @@
+ use compact_str::ToCompactString;
+-use persona_exporter_types::DEFAULT_UNKNOWN_MESSAGE;
+ use persona_exporter_types::metrics::structs::components::{ComponentInfo, ComponentListInfo};
++use persona_exporter_types::DEFAULT_UNKNOWN_MESSAGE;
++use persona_exporter_types::metrics::traits::Clear;
+ use sysinfo::Components;
+ 
+ pub fn collect_components_metrics(
+@@ -23,3 +24,16 @@ pub fn collect_components_metrics(
+         });
+     });
+ }
++
++pub fn try_collect_components_metrics(
++    snapshot: &mut Option<Components>,
++    buffer: &mut Option<ComponentListInfo>,
++) {
++    if let (Some(c), Some(buf)) = (snapshot, buffer) {
++        c.refresh(false);
++        buf.clear_dynamic();
++        collect_components_metrics(c, buf);
++    }
++}
++
++
+diff --git a/src/platforms/os/methods/metrics/cpu.rs b/src/platforms/os/methods/metrics/cpu.rs
+index d9d9831..0b1ec32 100644
+--- a/src/platforms/os/methods/metrics/cpu.rs
++++ b/src/platforms/os/methods/metrics/cpu.rs
+@@ -1,5 +1,5 @@
+ use compact_str::ToCompactString;
+-use persona_exporter_types::metrics::structs::cpu::{CpuListInfo, CpuThreadInfo};
++use persona_exporter_types::metrics::{structs::cpu::{CpuListInfo, CpuThreadInfo}, traits::Clear};
+ use sysinfo::System;
+ 
+ pub fn collect_cpus_metrics(
+@@ -7,7 +7,7 @@ pub fn collect_cpus_metrics(
+     physical_core_count: usize,
+     cpu_list_buffer: &mut CpuListInfo,
+ ) {
+-    cpu_list_buffer.global_cpu_usage = sys.global_cpu_usage() as f64;
++    cpu_list_buffer.global_cpu_usage = f64::from(sys.global_cpu_usage());
+     cpu_list_buffer.threads = sys.cpus().len();
+     cpu_list_buffer.physical_core_count = physical_core_count;
+ 
+@@ -15,7 +15,19 @@ pub fn collect_cpus_metrics(
+         cpu_list_buffer.cpu_cores.push(CpuThreadInfo {
+             frequency: c.frequency(),
+             os_name: c.name().to_compact_string(),
+-            cpu_usage: c.cpu_usage(),
++            cpu_usage: c.usage(),
+         });
+     });
+ }
++
++pub fn try_collect_cpu_metrics(
++    sys: &mut System,
++    cpu_buf: &mut Option<CpuListInfo>,
++    physical_core_count: usize,
++) {
++    if let Some(cpu) = cpu_buf {
++        sys.refresh_cpu_all();
++        cpu.clear_dynamic();
++        collect_cpus_metrics(sys, physical_core_count, cpu);
++    }
++}
+diff --git a/src/platforms/os/methods/metrics/disk.rs b/src/platforms/os/methods/metrics/disk.rs
+index 8d49c48..2f2c21b 100644
+--- a/src/platforms/os/methods/metrics/disk.rs
++++ b/src/platforms/os/methods/metrics/disk.rs
+@@ -1,8 +1,8 @@
+-use persona_exporter_types::metrics::structs::disk::{StorageListInfo, StorageMountPointInfo};
++use persona_exporter_types::metrics::{structs::disk::{StorageListInfo, StorageMountPointInfo}, traits::Clear};
+ use sysinfo::Disks;
+ 
+ pub fn collect_storage_list_metrics(disks: &mut Disks, disk_buffer: &mut StorageListInfo) {
+-    for disk in disks.list() {
++    for disk in &*disks {
+         disk_buffer
+             .storage_list
+             .push(StorageMountPointInfo::from(disk));
+@@ -16,3 +16,15 @@ pub fn collect_storage_list_metrics(disks: &mut Disks, disk_buffer: &mut Storage
+ //       kind: Default::default(),
+ //   }
+ // }
++
++pub fn try_collect_disk_metrics(
++    disks_snapshot: &mut Option<Disks>,
++    disk_buffer: &mut Option<StorageListInfo>,
++) {
++    if let (Some(d), Some(buf)) = (disks_snapshot, disk_buffer) {
++        d.refresh(false);
++        buf.clear_dynamic();
++        collect_storage_list_metrics(d, buf);
++    }
++}
++
+diff --git a/src/platforms/os/methods/metrics/memory.rs b/src/platforms/os/methods/metrics/memory.rs
+index c957f9c..0094dbc 100644
+--- a/src/platforms/os/methods/metrics/memory.rs
++++ b/src/platforms/os/methods/metrics/memory.rs
+@@ -11,4 +11,15 @@ pub fn collect_memory_metrics(sys: &System, memory_buffer: &mut MemoryInfo) {
+     memory_buffer.free_swap = sys.free_swap();
+ }
+ 
+-pub fn initial_memory_snapshot() {}
++pub fn try_collect_memory_metrics(sys: &mut System, memory_buf: &mut Option<MemoryInfo>) {
++    if let Some(mem) = memory_buf {
++        sys.refresh_memory();
++        collect_memory_metrics(sys, mem);
++    }
++}
++
++pub const fn initial_memory_snapshot() {}
++
++pub const fn write_memory_buffer() {
++
++}
+diff --git a/src/platforms/os/methods/metrics/network.rs b/src/platforms/os/methods/metrics/network.rs
+index 1c932a6..6873884 100644
+--- a/src/platforms/os/methods/metrics/network.rs
++++ b/src/platforms/os/methods/metrics/network.rs
+@@ -1,12 +1,14 @@
+-use persona_exporter_types::DEFAULT_UNKNOWN_MESSAGE;
++use compact_str::ToCompactString;
+ use persona_exporter_types::metrics::structs::network::NetworkInfo;
++use persona_exporter_types::DEFAULT_UNKNOWN_MESSAGE;
++use persona_exporter_types::metrics::traits::Clear;
+ use sysinfo::Networks;
+ 
+ pub fn collect_network_metrics(networks: &mut Networks, network_info_buffer: &mut NetworkInfo) {
+     let main_interface = networks
+         .iter()
+         .filter(|(name, _)| {
+-            let n = name.as_str();
++            let n = name.to_string_lossy();
+             n != "lo" && !n.starts_with("br-") && !n.starts_with("docker") && !n.starts_with("veth")
+         })
+         .max_by_key(|(_, data)| data.total_received() + data.total_transmitted())
+@@ -15,7 +17,7 @@ pub fn collect_network_metrics(networks: &mut Networks, network_info_buffer: &mu
+     if let Some(interface) = main_interface
+         && let Some(data) = networks.get(&interface)
+     {
+-        network_info_buffer.interface_name.push_str(&interface);
++        network_info_buffer.interface_name.push_str(&interface.to_string_lossy());
+         network_info_buffer.total_rx_bytes = data.total_received();
+         network_info_buffer.total_tx_bytes = data.total_transmitted();
+         network_info_buffer.total_rx_packets = data.total_packets_transmitted();
+@@ -28,3 +30,14 @@ pub fn collect_network_metrics(networks: &mut Networks, network_info_buffer: &mu
+             .push_str(DEFAULT_UNKNOWN_MESSAGE);
+     }
+ }
++
++pub fn try_collect_network_metrics(
++    network_snapshot: &mut Option<Networks>,
++    buffer: &mut Option<NetworkInfo>,
++) {
++    if let (Some(n), Some(buf)) = (network_snapshot, buffer) {
++        n.refresh(false);
++        buf.clear_dynamic();
++        collect_network_metrics(n, buf);
++    }
++}
+diff --git a/src/platforms/os/methods/metrics/processes.rs b/src/platforms/os/methods/metrics/processes.rs
+index 4b65389..7d1f143 100644
+--- a/src/platforms/os/methods/metrics/processes.rs
++++ b/src/platforms/os/methods/metrics/processes.rs
+@@ -1,13 +1,28 @@
+ use crate::config::ProcessSortBy;
++use persona_exporter_types::metrics::processes::ProcessListInfo;
++use persona_exporter_types::metrics::traits::Clear;
+ use persona_exporter_types::metrics::structs::processes::ProcessInfo;
+ use persona_exporter_types::metrics::sysinfo::processes::FromWithNormalizeCpu;
+ use std::cmp::Ordering;
+-use sysinfo::{Pid, System};
++use sysinfo::{Pid, ProcessRefreshKind, System, get_current_pid};
++
++pub struct TryCollectProcessesArgs<'a, F>
++where
++    F: Fn(&ProcessInfo, &ProcessInfo) -> Ordering + 'a
++{
++   pub include_exporter_metrics: bool,
++   pub sort_by: &'a F,
++   pub process_limit: usize,
++   pub remove_dead_processes: bool,
++   pub refresh_kind: Option<ProcessRefreshKind>,
++}
+ 
+-pub fn get_process_by_id(sys: &System, pid: Pid) -> ProcessInfo {
+-    let system_process = sys.process(pid).unwrap();
+ 
+-    ProcessInfo::from_with_cpu(system_process, sys.cpus().len() as f32)
++#[must_use]
++pub fn get_process_by_id(sys: &System, pid: Pid) -> Option<ProcessInfo> {
++    sys.process(pid).map(|process| {
++        ProcessInfo::from_with_cpu(process, sys.cpus().len())
++    })
+ }
+ 
+ pub fn get_sort_closure(
+@@ -25,7 +40,9 @@ pub fn get_sort_closure(
+             |a: &ProcessInfo, b: &ProcessInfo| b.start_time.cmp(&a.start_time)
+         }
+         // default also contain ProcessSortBy::CpuUsage
+-        _ => |a: &ProcessInfo, b: &ProcessInfo| b.global_cpu_usage.total_cmp(&a.global_cpu_usage),
++        ProcessSortBy::CpuUsage => {
++            |a: &ProcessInfo, b: &ProcessInfo| b.global_cpu_usage.total_cmp(&a.global_cpu_usage)
++        }
+     }
+ }
+ 
+@@ -55,7 +72,7 @@ pub fn update_process_list_info(
+     // let mut local_process_list_buffer = take(&mut process_list_struct.process_list);
+ 
+     sys.processes().values().for_each(|process| {
+-        process_list_buffer.push(ProcessInfo::from_with_cpu(process, sys.cpus().len() as f32));
++        process_list_buffer.push(ProcessInfo::from_with_cpu(process, sys.cpus().len()));
+     });
+ 
+     // let self_process_metrics: Option<ProcessInfo> = get_current_pid()
+@@ -83,3 +100,44 @@ pub fn update_process_list_info(
+     //     process_list: local_process_list_buffer,
+     // };
+ }
++
++/// TODO:
++/// Optimize too many arguments in one function
++/// Solution:
++/// Move the arguments for this function into a separate structure
++pub fn try_collect_process_list_metrics(
++    sys: &mut System,
++    process_list_buf: &mut Option<ProcessListInfo>,
++    context: &TryCollectProcessesArgs<'_, impl Fn(&ProcessInfo, &ProcessInfo) -> Ordering>,
++
++    // process_refresh_kind: &Option<ProcessRefreshKind>,
++    // remove_dead_processes: bool,
++    // sort_by: impl Fn(&ProcessInfo, &ProcessInfo) -> Ordering,
++    // process_limit: usize,
++    // include_exporter_metrics: bool,
++) {
++    if let (Some(buf), Some(refresh_kind)) = (process_list_buf, context.refresh_kind)
++    {
++        sys.refresh_processes_specifics(
++            sysinfo::ProcessesToUpdate::All,
++            context.remove_dead_processes,
++            refresh_kind,
++        );
++        buf.clear_dynamic();
++
++        update_process_list_info(sys, &mut buf.process_list);
++
++        buf.process_list.sort_unstable_by(context.sort_by);
++        buf.process_list.truncate(context.process_limit);
++
++        if context.include_exporter_metrics
++            && let(Ok(pid), Some(self_metrics)) =
++                (get_current_pid(), &mut buf.exporter_metrics)
++        {
++            self_metrics.clear_dynamic();
++            if let Some(process) = get_process_by_id(sys, pid) {
++                write_process_info(process, self_metrics);
++            }
++        }
++    }
++}
+diff --git a/src/platforms/os/methods/metrics/system.rs b/src/platforms/os/methods/metrics/system.rs
+index 8cb0082..93fb95b 100644
+--- a/src/platforms/os/methods/metrics/system.rs
++++ b/src/platforms/os/methods/metrics/system.rs
+@@ -1,6 +1,7 @@
+ use compact_str::ToCompactString;
+-use persona_exporter_types::DEFAULT_UNKNOWN_MESSAGE;
+ use persona_exporter_types::metrics::structs::system::{LoadAverage, SystemInfo};
++use persona_exporter_types::DEFAULT_UNKNOWN_MESSAGE;
++use persona_exporter_types::metrics::traits::Clear;
+ use sysinfo::System;
+ 
+ pub fn collect_system_metrics(system_metrics_buffer: &mut SystemInfo) {
+@@ -25,7 +26,7 @@ pub fn collect_system_metrics(system_metrics_buffer: &mut SystemInfo) {
+ 
+     system_metrics_buffer
+         .kernel_long_version
+-        .push_str(&System::kernel_long_version());
++        .push_str(&System::kernel_long_version().unwrap_or(DEFAULT_UNKNOWN_MESSAGE.to_string()));
+     system_metrics_buffer.cpu_arch.push_str(&System::cpu_arch());
+     system_metrics_buffer
+         .distribution_id
+@@ -33,9 +34,11 @@ pub fn collect_system_metrics(system_metrics_buffer: &mut SystemInfo) {
+     system_metrics_buffer
+         .distribution_id_like
+         .push(System::distribution_id_like().join(",").to_compact_string());
+-    system_metrics_buffer.boot_time = System::boot_time();
+-    system_metrics_buffer.uptime = System::uptime();
+-    system_metrics_buffer.load_average = LoadAverage::from(System::load_average());
++    system_metrics_buffer.boot_time = System::boot_time().unwrap_or_default();
++    system_metrics_buffer.uptime = System::uptime().unwrap_or_default();
++    if let Ok(load_avg) = System::load_average() {
++        system_metrics_buffer.load_average = LoadAverage::from(load_avg);
++    }
+ 
+     // *system_metrics_buffer = SystemInfo {
+     //     name: System::name().unwrap_or(DEFAULT_UNKNOWN_MESSAGE.to_string()),
+@@ -51,3 +54,12 @@ pub fn collect_system_metrics(system_metrics_buffer: &mut SystemInfo) {
+     //     load_average: load_avg,
+     // };
+ }
++
++pub fn try_collect_system_metrics(
++    sys_buf: &mut Option<SystemInfo>,
++) {
++    if let Some(s_buf) = sys_buf {
++        s_buf.clear_dynamic();
++        collect_system_metrics(s_buf);
++    }
++}
+diff --git a/src/platforms/os/methods/mod.rs b/src/platforms/os/methods/mod.rs
+index 884464f..9fe06d6 100644
+--- a/src/platforms/os/methods/mod.rs
++++ b/src/platforms/os/methods/mod.rs
+@@ -1,12 +1,11 @@
+ pub mod arguments;
++pub mod context;
+ pub mod metrics;
+ 
+ use crate::config::AgentConfigFile;
+ use crate::platforms::os::methods::arguments::RequestBodyOptions;
+ use influxdb_line_protocol::LineProtocolBuilder;
+ // use persona_exporter_types::traits::line_protocol::{FromWithMeasurement, IntoWithMeasurement};
+-use compact_str::CompactString;
+-use config::ConfigError;
+ use persona_exporter_types::metrics::line_protocol::GlobalTags;
+ use persona_exporter_types::metrics::structs::components::ComponentListInfo;
+ use persona_exporter_types::metrics::structs::cpu::CpuListInfo;
+@@ -17,10 +16,9 @@ use persona_exporter_types::metrics::structs::processes::{ProcessInfo, ProcessLi
+ use persona_exporter_types::metrics::structs::server::ServerMetrics;
+ use persona_exporter_types::metrics::structs::system::SystemInfo;
+ use persona_exporter_types::traits::line_protocol::{FinishLineProtocol, FromWithMeasurement};
+-use tracing::{Level, debug, error, info, warn};
+-use ureq::AsSendBody;
++use tracing::{debug, error, info, warn, Level};
+ use ureq::typestate::WithBody;
+-use url::Url;
++use ureq::AsSendBody;
+ 
+ pub fn collect_metrics_as_line_protocol(
+     metrics: &ServerMetrics,
+@@ -36,7 +34,7 @@ pub fn collect_metrics_as_line_protocol(
+         );
+     }
+     if let Some(ref disk) = metrics.disk {
+-        for mount_point in disk.storage_list.iter() {
++        for mount_point in &disk.storage_list {
+             line_buffer.extend_from_slice(
+                 LineProtocolBuilder::from_with_name(
+                     mount_point,
+@@ -105,13 +103,6 @@ pub fn collect_metrics_as_line_protocol(
+                 .as_slice(),
+             );
+         }
+-        // processes.exporter_metrics.iter().for_each(|self_process| {
+-        //     processes.exporter_metrics.extend_from_slice(
+-        //         LineProtocolBuilder::from_with_name(self_process, "metrics_exporter_monitoring")
+-        //             .finish(time)
+-        //             .as_slice(),
+-        //     );
+-        // });
+     }
+ }
+ 
+@@ -137,40 +128,36 @@ pub async fn send_request<T: AsSendBody>(request: ureq::RequestBuilder<WithBody>
+ 
+     match response {
+         Ok(response) => {
+-            let response_status = response.status();
+-            let reason = response_status
+-                .canonical_reason()
+-                .unwrap_or("unknown_reason");
+-
+             debug!("{:#?}", response);
+ 
+-            match response_status.as_u16() {
++            match response.status().as_u16() {
+                 100..400 => {
+-                    info!("Success response: {} {}", response_status, reason);
++                    info!("Success response: {}", response.status());
+                 }
+                 400..500 => {
+-                    error!("Client side error: {} {}", response_status, reason);
++                    error!("Client side error: {}", response.status());
+                 }
+                 500..600 => {
+-                    error!("Server side error: {} {}", response_status, reason);
++                    error!("Server side error: {}", response.status());
+                 }
+                 _ => {
+-                    warn!("Unknown status code: {} {}", response_status, reason);
++                    warn!("Unknown status code: {}", response.status());
+                 }
+             }
+         }
+         Err(err) => {
+-            error!("Send error: {}", err)
++            error!("Send error: {}", err);
+         }
+     }
+ }
+ 
+-pub fn load_config(
+-    override_config_path: Option<CompactString>,
+-) -> Result<AgentConfigFile, ConfigError> {
+-    AgentConfigFile::new_with(override_config_path)
+-}
+-
++/// # Errors
++///
++//pub fn load_config(
++//    override_config_path: Option<CompactString>,
++//) -> Result<AgentConfigFile, ConfigError> {
++//   AgentConfigFile::new_with(override_config_path)
++//}
+ pub fn initial_tracing(log_level: u8) {
+     let level = match log_level {
+         1 => Level::INFO,
+@@ -187,13 +174,6 @@ pub fn initial_tracing(log_level: u8) {
+         .init();
+ }
+ 
+-pub fn get_host(url: &str) -> String {
+-    if let Ok(parsed_url) = Url::parse(url) {
+-        return parsed_url.host_str().unwrap_or("localhost").to_string();
+-    };
+-    "incorrect_url".to_string()
+-}
+-
+ pub fn create_metrics_struct_by_config(config: &AgentConfigFile) -> ServerMetrics {
+     ServerMetrics {
+         system: config
+diff --git a/src/platforms/os/pull.rs b/src/platforms/os/pull.rs
+index 2533b6c..f7e2f34 100644
+--- a/src/platforms/os/pull.rs
++++ b/src/platforms/os/pull.rs
+@@ -1,2 +1,5 @@
+ use crate::config::AgentConfigFile;
+-pub fn metrics_by_pull(_config: &AgentConfigFile) {}
++pub const fn metrics_by_pull(_config: &AgentConfigFile) {
++
++
++}
+diff --git a/src/platforms/os/push.rs b/src/platforms/os/push.rs
+index a72c791..70fcfdd 100644
+--- a/src/platforms/os/push.rs
++++ b/src/platforms/os/push.rs
+@@ -1,2 +1,2 @@
+ use crate::config::AgentConfigFile;
+-pub fn metrics_by_push(_config: &AgentConfigFile) {}
++pub const fn metrics_by_push(_config: &AgentConfigFile) {}

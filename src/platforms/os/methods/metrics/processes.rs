@@ -21,7 +21,7 @@ where
 #[must_use]
 pub fn get_process_by_id(sys: &System, pid: Pid) -> Option<ProcessInfo> {
     sys.process(pid).map(|process| {
-        ProcessInfo::from_with_cpu(process, sys.cpus().len())
+        ProcessInfo::from_with_cpu(process, u16::try_from(sys.cpus().len()).unwrap_or(u16::MAX))
     })
 }
 
@@ -72,7 +72,7 @@ pub fn update_process_list_info(
     // let mut local_process_list_buffer = take(&mut process_list_struct.process_list);
 
     sys.processes().values().for_each(|process| {
-        process_list_buffer.push(ProcessInfo::from_with_cpu(process, sys.cpus().len()));
+        process_list_buffer.push(ProcessInfo::from_with_cpu(process, u16::try_from(sys.cpus().len()).unwrap_or(u16::MAX)));
     });
 
     // let self_process_metrics: Option<ProcessInfo> = get_current_pid()

@@ -1,4 +1,3 @@
-use compact_str::ToCompactString;
 use persona_exporter_types::metrics::structs::network::NetworkInfo;
 use persona_exporter_types::DEFAULT_UNKNOWN_MESSAGE;
 use persona_exporter_types::metrics::traits::Clear;
