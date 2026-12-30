@@ -1,0 +1,43 @@
+name: Bug Report Issue
+description: Report an error or undefined behavior in the code
+title: "[Bug]: "
+labels: ["C-Bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+      description: A clear and concise description of what the bug is.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Steps to reproduce the behavior.
+      placeholder: |
+        1. Go to '...'
+        2. Click on '...'
+        3. Scroll down to '...'
+        4. See error
+      validation:
+        required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Specify your OS, Browser, or package version.
+      placeholder: |
+        - OS: [e.g. macOS 15.0 / NixOS 26.11]
+        - Browser: [e.g. Chrome 131]
+        - Version: [e.g. 1.2.0]
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Screenshots
+      description: Add screenshots, stack traces, or logs to help explain your problem.

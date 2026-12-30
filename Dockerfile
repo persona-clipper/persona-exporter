@@ -3,8 +3,8 @@ WORKDIR /app
 
 COPY Cargo.toml ./
 
-RUN mkdir src/
-RUN echo "fn main() {}" > src/main.rs
+RUN mkdir srcfsd/
+RUN echo "fn main() {}" > srcfsd/main.rs
 
 RUN cargo build --release
 

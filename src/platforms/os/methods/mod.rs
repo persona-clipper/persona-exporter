@@ -1,12 +1,12 @@
 pub mod arguments;
+pub mod context;
 pub mod metrics;
 
 use crate::config::AgentConfigFile;
 use crate::platforms::os::methods::arguments::RequestBodyOptions;
 use influxdb_line_protocol::LineProtocolBuilder;
-// use persona_exporter_types::traits::line_protocol::{FromWithMeasurement, IntoWithMeasurement};
-use compact_str::CompactString;
-use config::ConfigError;
+// use persona_exporter_types::traits::line_protocol::{FromWithMeasurement,
+// IntoWithMeasurement};
 use persona_exporter_types::metrics::line_protocol::GlobalTags;
 use persona_exporter_types::metrics::structs::components::ComponentListInfo;
 use persona_exporter_types::metrics::structs::cpu::CpuListInfo;
@@ -20,7 +20,6 @@ use persona_exporter_types::traits::line_protocol::{FinishLineProtocol, FromWith
 use tracing::{Level, debug, error, info, warn};
 use ureq::AsSendBody;
 use ureq::typestate::WithBody;
-use url::Url;
 
 pub fn collect_metrics_as_line_protocol(
     metrics: &ServerMetrics,
@@ -36,7 +35,7 @@ pub fn collect_metrics_as_line_protocol(
         );
     }
     if let Some(ref disk) = metrics.disk {
-        for mount_point in disk.storage_list.iter() {
+        for mount_point in &disk.storage_list {
             line_buffer.extend_from_slice(
                 LineProtocolBuilder::from_with_name(
                     mount_point,
@@ -105,13 +104,6 @@ pub fn collect_metrics_as_line_protocol(
                 .as_slice(),
             );
         }
-        // processes.exporter_metrics.iter().for_each(|self_process| {
-        //     processes.exporter_metrics.extend_from_slice(
-        //         LineProtocolBuilder::from_with_name(self_process, "metrics_exporter_monitoring")
-        //             .finish(time)
-        //             .as_slice(),
-        //     );
-        // });
     }
 }
 
@@ -137,40 +129,35 @@ pub async fn send_request<T: AsSendBody>(request: ureq::RequestBuilder<WithBody>
 
     match response {
         Ok(response) => {
-            let response_status = response.status();
-            let reason = response_status
-                .canonical_reason()
-                .unwrap_or("unknown_reason");
-
             debug!("{:#?}", response);
 
-            match response_status.as_u16() {
+            match response.status().as_u16() {
                 100..400 => {
-                    info!("Success response: {} {}", response_status, reason);
+                    info!("Success response: {}", response.status());
                 }
                 400..500 => {
-                    error!("Client side error: {} {}", response_status, reason);
+                    error!("Client side error: {}", response.status());
                 }
                 500..600 => {
-                    error!("Server side error: {} {}", response_status, reason);
+                    error!("Server side error: {}", response.status());
                 }
                 _ => {
-                    warn!("Unknown status code: {} {}", response_status, reason);
+                    warn!("Unknown status code: {}", response.status());
                 }
             }
         }
         Err(err) => {
-            error!("Send error: {}", err)
+            error!("Send error: {}", err);
         }
     }
 }
 
-pub fn load_config(
-    override_config_path: Option<CompactString>,
-) -> Result<AgentConfigFile, ConfigError> {
-    AgentConfigFile::new_with(override_config_path)
-}
-
+/// # Errors
+//pub fn load_config(
+//    override_config_path: Option<CompactString>,
+//) -> Result<AgentConfigFile, ConfigError> {
+//   AgentConfigFile::new_with(override_config_path)
+//}
 pub fn initial_tracing(log_level: u8) {
     let level = match log_level {
         1 => Level::INFO,
@@ -185,13 +172,6 @@ pub fn initial_tracing(log_level: u8) {
         .with_target(false)
         .with_max_level(level)
         .init();
-}
-
-pub fn get_host(url: &str) -> String {
-    if let Ok(parsed_url) = Url::parse(url) {
-        return parsed_url.host_str().unwrap_or("localhost").to_string();
-    };
-    "incorrect_url".to_string()
 }
 
 pub fn create_metrics_struct_by_config(config: &AgentConfigFile) -> ServerMetrics {
