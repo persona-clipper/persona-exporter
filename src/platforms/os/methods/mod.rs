@@ -1,12 +1,12 @@
 pub mod arguments;
+pub mod context;
 pub mod metrics;
 
 use crate::config::AgentConfigFile;
 use crate::platforms::os::methods::arguments::RequestBodyOptions;
 use influxdb_line_protocol::LineProtocolBuilder;
-// use persona_exporter_types::traits::line_protocol::{FromWithMeasurement, IntoWithMeasurement};
-use compact_str::CompactString;
-use config::ConfigError;
+// use persona_exporter_types::traits::line_protocol::{FromWithMeasurement,
+// IntoWithMeasurement};
 use persona_exporter_types::metrics::line_protocol::GlobalTags;
 use persona_exporter_types::metrics::structs::components::ComponentListInfo;
 use persona_exporter_types::metrics::structs::cpu::CpuListInfo;
@@ -17,10 +17,9 @@ use persona_exporter_types::metrics::structs::processes::{ProcessInfo, ProcessLi
 use persona_exporter_types::metrics::structs::server::ServerMetrics;
 use persona_exporter_types::metrics::structs::system::SystemInfo;
 use persona_exporter_types::traits::line_protocol::{FinishLineProtocol, FromWithMeasurement};
-use std::collections::BTreeMap;
-use surf::post;
-use tracing::{Level, debug, error, info};
-use url::Url;
+use tracing::{Level, debug, error, info, warn};
+use ureq::AsSendBody;
+use ureq::typestate::WithBody;
 
 pub fn collect_metrics_as_line_protocol(
     metrics: &ServerMetrics,
@@ -36,7 +35,7 @@ pub fn collect_metrics_as_line_protocol(
         );
     }
     if let Some(ref disk) = metrics.disk {
-        for mount_point in disk.storage_list.iter() {
+        for mount_point in &disk.storage_list {
             line_buffer.extend_from_slice(
                 LineProtocolBuilder::from_with_name(
                     mount_point,
@@ -47,13 +46,6 @@ pub fn collect_metrics_as_line_protocol(
                 .as_slice(),
             );
         }
-        // disk.disk_list.iter().for_each(|d| {
-        //     line_buffer.extend_from_slice(
-        //         LineProtocolBuilder::from_with_name(d, "metrics_disk_info")
-        //             .finish(time)
-        //             .as_slice()
-        //     );
-        // });
     }
     if let Some(ref network) = metrics.network {
         line_buffer.extend_from_slice(
@@ -112,86 +104,60 @@ pub fn collect_metrics_as_line_protocol(
                 .as_slice(),
             );
         }
-        // processes.exporter_metrics.iter().for_each(|self_process| {
-        //     processes.exporter_metrics.extend_from_slice(
-        //         LineProtocolBuilder::from_with_name(self_process, "metrics_exporter_monitoring")
-        //             .finish(time)
-        //             .as_slice(),
-        //     );
-        // });
     }
 }
 
-pub fn build_request_body(options: &RequestBodyOptions) -> surf::RequestBuilder {
-    let total_url = options.url.clone();
+pub fn build_request_body(options: &RequestBodyOptions) -> ureq::RequestBuilder<WithBody> {
+    let mut request = options
+        .config
+        .new_agent()
+        .post(options.url)
+        .query_pairs(options.get_params);
 
-    // if !options.get_params.is_empty() {
-    //     let mut query_string = String::new();
-    //     let get_url_pairs = form_urlencoded::Serializer::new(&mut query_string);
-    //
-    //     options
-    //         .get_params
-    //         .iter()
-    //         .fold(get_url_pairs, |mut acc, get_param| {
-    //             acc.append_pair(get_param.key.as_str(), get_param.value.as_str());
-    //             acc
-    //         })
-    //         .finish();
-    //     total_url = format!("{}?{}", total_url, query_string);
-    // }
-    // let headers: Vec<(&str, &str)> = options
-    //     .headers
-    //     .iter()
-    //     .map(|h| (h.key.as_str(), h.value.as_str()))
-    //     .collect();
-
-    let mut query_params: BTreeMap<String, String> = BTreeMap::new();
-    for params in &options.get_params {
-        query_params.insert(params.key.clone(), params.value.clone());
+    for (header, value) in options.headers {
+        request = request.header(header, value);
     }
-    let mut request = post(total_url)
-        .query(&query_params)
-        .unwrap()
-        .header(http::header::HOST.as_str(), &options.host)
-        .header(http::header::CONNECTION.as_str(), "close");
 
-    info!("{:#?}", request);
-    for header in &options.headers {
-        request = request.header(header.key.as_str(), header.value.as_str());
-    }
+    debug!("Result of build request: {:#?}", request);
 
     request
 }
 
-pub async fn send_request(request: surf::RequestBuilder, _client: &surf::Client) {
-    let response = request.send().await;
+pub async fn send_request<T: AsSendBody>(request: ureq::RequestBuilder<WithBody>, data: T) {
+    debug!("{:#?}", request);
+    let response = request.send(data);
 
     match response {
-        Ok(success_response) => {
-            let response_status = success_response.status();
-            debug!("{:#?}", success_response);
-            // info!(
-            //     "{}",
-            //     success_response.body_string().await.unwrap_or_default()
-            // );
-            info!(
-                "Response status: {} \"{}\"",
-                response_status as u16,
-                response_status.canonical_reason()
-            );
+        Ok(response) => {
+            debug!("{:#?}", response);
+
+            match response.status().as_u16() {
+                100..400 => {
+                    info!("Success response: {}", response.status());
+                }
+                400..500 => {
+                    error!("Client side error: {}", response.status());
+                }
+                500..600 => {
+                    error!("Server side error: {}", response.status());
+                }
+                _ => {
+                    warn!("Unknown status code: {}", response.status());
+                }
+            }
         }
         Err(err) => {
-            error!("Send error: {}", err)
+            error!("Send error: {}", err);
         }
     }
 }
 
-pub fn load_config(
-    override_config_path: Option<CompactString>,
-) -> Result<AgentConfigFile, ConfigError> {
-    AgentConfigFile::new_with(override_config_path)
-}
-
+/// # Errors
+//pub fn load_config(
+//    override_config_path: Option<CompactString>,
+//) -> Result<AgentConfigFile, ConfigError> {
+//   AgentConfigFile::new_with(override_config_path)
+//}
 pub fn initial_tracing(log_level: u8) {
     let level = match log_level {
         1 => Level::INFO,
@@ -206,13 +172,6 @@ pub fn initial_tracing(log_level: u8) {
         .with_target(false)
         .with_max_level(level)
         .init();
-}
-
-pub fn get_host(url: &str) -> String {
-    if let Ok(parsed_url) = Url::parse(url) {
-        return parsed_url.host_str().unwrap_or("localhost").to_string();
-    };
-    "incorrect_url".to_string()
 }
 
 pub fn create_metrics_struct_by_config(config: &AgentConfigFile) -> ServerMetrics {

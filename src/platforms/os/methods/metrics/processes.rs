@@ -1,13 +1,27 @@
 use crate::config::ProcessSortBy;
+use persona_exporter_types::metrics::processes::ProcessListInfo;
 use persona_exporter_types::metrics::structs::processes::ProcessInfo;
 use persona_exporter_types::metrics::sysinfo::processes::FromWithNormalizeCpu;
+use persona_exporter_types::metrics::traits::Clear;
 use std::cmp::Ordering;
-use sysinfo::{Pid, System};
+use sysinfo::{Pid, ProcessRefreshKind, System, get_current_pid};
 
-pub fn get_process_by_id(sys: &System, pid: Pid) -> ProcessInfo {
-    let system_process = sys.process(pid).unwrap();
+pub struct TryCollectProcessesArgs<'a, F>
+where
+    F: Fn(&ProcessInfo, &ProcessInfo) -> Ordering + 'a,
+{
+    pub include_exporter_metrics: bool,
+    pub sort_by: &'a F,
+    pub process_limit: usize,
+    pub remove_dead_processes: bool,
+    pub refresh_kind: Option<ProcessRefreshKind>,
+}
 
-    ProcessInfo::from_with_cpu(system_process, sys.cpus().len() as f32)
+#[must_use]
+pub fn get_process_by_id(sys: &System, pid: Pid) -> Option<ProcessInfo> {
+    sys.process(pid).map(|process| {
+        ProcessInfo::from_with_cpu(process, u16::try_from(sys.cpus().len()).unwrap_or(u16::MAX))
+    })
 }
 
 pub fn get_sort_closure(
@@ -25,7 +39,9 @@ pub fn get_sort_closure(
             |a: &ProcessInfo, b: &ProcessInfo| b.start_time.cmp(&a.start_time)
         }
         // default also contain ProcessSortBy::CpuUsage
-        _ => |a: &ProcessInfo, b: &ProcessInfo| b.global_cpu_usage.total_cmp(&a.global_cpu_usage),
+        ProcessSortBy::CpuUsage => {
+            |a: &ProcessInfo, b: &ProcessInfo| b.global_cpu_usage.total_cmp(&a.global_cpu_usage)
+        }
     }
 }
 
@@ -52,10 +68,14 @@ pub fn update_process_list_info(
     process_list_buffer: &mut Vec<ProcessInfo>,
 ) {
     process_list_buffer.clear();
-    // let mut local_process_list_buffer = take(&mut process_list_struct.process_list);
+    // let mut local_process_list_buffer = take(&mut
+    // process_list_struct.process_list);
 
     sys.processes().values().for_each(|process| {
-        process_list_buffer.push(ProcessInfo::from_with_cpu(process, sys.cpus().len() as f32));
+        process_list_buffer.push(ProcessInfo::from_with_cpu(
+            process,
+            u16::try_from(sys.cpus().len()).unwrap_or(u16::MAX),
+        ));
     });
 
     // let self_process_metrics: Option<ProcessInfo> = get_current_pid()
@@ -69,8 +89,8 @@ pub fn update_process_list_info(
     // sys
     //     .processes()
     //     .iter()
-    //     .for_each(|process| process_list_buffer.push(ProcessInfo::from(process.1)));
-    // .collect();
+    //     .for_each(|process|
+    // process_list_buffer.push(ProcessInfo::from(process.1))); .collect();
 
     // let sort_by_closure = get_sort_closure(sort_by);
     //
@@ -82,4 +102,42 @@ pub fn update_process_list_info(
     //     exporter_metrics: self_process_metrics,
     //     process_list: local_process_list_buffer,
     // };
+}
+
+/// TODO:
+/// Optimize too many arguments in one function
+/// Solution:
+/// Move the arguments for this function into a separate structure
+pub fn try_collect_process_list_metrics(
+    sys: &mut System,
+    process_list_buf: &mut Option<ProcessListInfo>,
+    context: &TryCollectProcessesArgs<'_, impl Fn(&ProcessInfo, &ProcessInfo) -> Ordering>,
+    // process_refresh_kind: &Option<ProcessRefreshKind>,
+    // remove_dead_processes: bool,
+    // sort_by: impl Fn(&ProcessInfo, &ProcessInfo) -> Ordering,
+    // process_limit: usize,
+    // include_exporter_metrics: bool,
+) {
+    if let (Some(buf), Some(refresh_kind)) = (process_list_buf, context.refresh_kind) {
+        sys.refresh_processes_specifics(
+            sysinfo::ProcessesToUpdate::All,
+            context.remove_dead_processes,
+            refresh_kind,
+        );
+        buf.clear_dynamic();
+
+        update_process_list_info(sys, &mut buf.process_list);
+
+        buf.process_list.sort_unstable_by(context.sort_by);
+        buf.process_list.truncate(context.process_limit);
+
+        if context.include_exporter_metrics
+            && let (Ok(pid), Some(self_metrics)) = (get_current_pid(), &mut buf.exporter_metrics)
+        {
+            self_metrics.clear_dynamic();
+            if let Some(process) = get_process_by_id(sys, pid) {
+                write_process_info(process, self_metrics);
+            }
+        }
+    }
 }

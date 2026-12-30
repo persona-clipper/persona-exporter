@@ -1,5 +1,8 @@
 use compact_str::ToCompactString;
-use persona_exporter_types::metrics::structs::cpu::{CpuListInfo, CpuThreadInfo};
+use persona_exporter_types::metrics::{
+    structs::cpu::{CpuListInfo, CpuThreadInfo},
+    traits::Clear,
+};
 use sysinfo::System;
 
 pub fn collect_cpus_metrics(
@@ -7,15 +10,27 @@ pub fn collect_cpus_metrics(
     physical_core_count: usize,
     cpu_list_buffer: &mut CpuListInfo,
 ) {
-    cpu_list_buffer.global_cpu_usage = sys.global_cpu_usage() as f64;
-    cpu_list_buffer.threads = sys.cpus().len();
+    cpu_list_buffer.global_cpu_usage = f64::from(sys.global_cpu_usage());
+    cpu_list_buffer.threads = u16::try_from(sys.cpus().len()).unwrap_or(u16::MAX);
     cpu_list_buffer.physical_core_count = physical_core_count;
 
     sys.cpus().iter().for_each(|c| {
         cpu_list_buffer.cpu_cores.push(CpuThreadInfo {
             frequency: c.frequency(),
             os_name: c.name().to_compact_string(),
-            cpu_usage: c.cpu_usage(),
+            cpu_usage: c.usage(),
         });
     });
+}
+
+pub fn try_collect_cpu_metrics(
+    sys: &mut System,
+    cpu_buf: &mut Option<CpuListInfo>,
+    physical_core_count: usize,
+) {
+    if let Some(cpu) = cpu_buf {
+        sys.refresh_cpu_all();
+        cpu.clear_dynamic();
+        collect_cpus_metrics(sys, physical_core_count, cpu);
+    }
 }

@@ -1,4 +1,8 @@
-use crate::config::*;
+use crate::config::{
+    AgentConfigFile, AgentSection, CommonMetricSetting, ComponentsConfig, CpuConfig, DataType,
+    DisksConfig, ListType, MemoryConfig, MetricsConfig, NetworkConfig, ProcessListConfig,
+    ProcessSortBy, SectionPullModel, SectionPushModel, SendModel, ServerSection, SystemConfig,
+};
 use compact_str::{CompactString, ToCompactString};
 use config::{Config, ConfigError};
 use config_shellexpand::TemplatedFile;
@@ -11,31 +15,64 @@ use tracing::{info, warn};
 const CONFIG_FILENAME: &str = "config.yaml";
 
 impl AgentConfigFile {
-    pub fn new_with(override_config_path: Option<CompactString>) -> Result<Self, ConfigError> {
-        let config_path: PathBuf = {
-            // You might set env variable for override default config path
-            if let Some(override_path) = override_config_path {
-                PathBuf::from(override_path)
-            } else {
-                env::var("PERSONA_EXPORTER_CONFIG_PATH")
-                    .map(PathBuf::from)
-                    .unwrap_or_else(|_| {
-                        // Configuration path for Linux
-                        if cfg!(target_os = "linux") {
-                            PathBuf::from("/etc/persona-exporter")
-                        } else {
-                            // Configuration path for Windows
-                            PathBuf::from(
-                                env::var("ProgramData")
-                                    .unwrap_or_else(|_| r"C:\Program Data".to_string()),
-                            )
-                            .join("PersonaMetrics")
-                            .join("PersonaExporter")
-                        }
-                        .join(CONFIG_FILENAME)
-                    })
-            }
-        };
+    #[must_use]
+    pub fn match_config_path_by_os() -> PathBuf {
+        if cfg!(target_os = "linux") {
+            PathBuf::from("/etc/persona-exporter")
+        } else
+        /* Windows */
+        {
+            PathBuf::from(env::var("ProgramData").unwrap_or_else(|_| r"C:\ProgramData".to_string()))
+                .join("PersonaMetrics")
+                .join("PersonaExporter")
+        }
+    }
+    /// Configuration initialization. It automatically creates the
+    /// necessary directories and files if they do not exist
+    ///
+    /// # Panics
+    /// Triggers a panic if the program cannot create directories or files, or
+    /// write default values.
+    ///
+    /// # Errors
+    /// Raises an error if the configuration file fails to parse—for example, if
+    /// an environment variable is not declared or there is a typo in a value or
+    /// section.
+    pub fn new(override_config_path: Option<CompactString>) -> Result<Self, ConfigError> {
+        // let config_path: PathBuf = {
+        //
+        //     if let Some(override_path) = override_config_path {
+        //         PathBuf::from(override_path)
+        //     } else {
+        //         env::var("PERSONA_EXPORTER_CONFIG_PATH")
+        //             .map(PathBuf::from)
+        //             .unwrap_or_else(|_| {
+        //                 // Configuration path for Linux
+        //                 if cfg!(target_os = "linux") {
+        //                     PathBuf::from("/etc/persona-exporter")
+        //                 } else {
+        //                     // Configuration path for Windows
+        //                     PathBuf::from(
+        //                         env::var("ProgramData")
+        //                             .unwrap_or_else(|_| r"C:\Program
+        // Data".to_string()),                     )
+        //                     .join("PersonaMetrics")
+        //                     .join("PersonaExporter")
+        //                 }
+        //                 .join(CONFIG_FILENAME)
+        //             })
+        //     }
+        // };
+
+        let config_path = override_config_path.map_or_else(
+            || {
+                env::var("PERSONA_EXPORTER_CONFIG_PATH").map_or_else(
+                    |_| Self::match_config_path_by_os().join(CONFIG_FILENAME),
+                    PathBuf::from,
+                )
+            },
+            PathBuf::from,
+        );
 
         if !config_path.exists() {
             // Require SUDO for write in systems directories
@@ -48,7 +85,7 @@ impl AgentConfigFile {
             let write_result = write(&config_path, include_str!("../config.example.yaml"));
 
             match write_result {
-                Ok(_) => {
+                Ok(()) => {
                     info!("Successfully insert default config to {:?}", config_path);
                 }
                 Err(err) => {
@@ -77,7 +114,7 @@ impl AgentConfigFile {
 
 impl Default for AgentConfigFile {
     fn default() -> Self {
-        AgentConfigFile {
+        Self {
             agent: AgentSection {
                 send_model: SendModel::default(),
                 data_type: DataType::default(),
@@ -87,10 +124,10 @@ impl Default for AgentConfigFile {
                     url: "https://example.com".to_string(),
                     retries_connection: None,
                     send_interval: 5,
-                    url_params: Vec::new(),
-                    http_headers: Vec::new(),
-                    http_headers_v2: HashMap::new(),
-                    url_params_v2: HashMap::new(),
+                    // url_params: Vec::new(),
+                    // http_headers: Vec::new(),
+                    http_headers: HashMap::default(),
+                    url_params: HashMap::default(),
                 },
                 pull: SectionPullModel {
                     route: "metrics".to_string(),
@@ -139,7 +176,7 @@ impl Default for AgentConfigFile {
 
 impl Default for CommonMetricSetting {
     fn default() -> Self {
-        CommonMetricSetting {
+        Self {
             enabled: true,
             override_interval: None,
             override_retries_connection: None,
