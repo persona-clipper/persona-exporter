@@ -177,7 +177,9 @@ where
     false
 }
 pub fn build_body_as_json(metrics: &ServerMetrics, buffer: &mut serde_json::Value) {
-    *buffer = serde_json::json!(metrics);
+    if let Some(buffer_slice) = buffer.as_array_mut() {
+        buffer_slice.push(serde_json::json!(metrics));
+    }
     debug!("Machine metrics: {:#?}", buffer);
 }
 
