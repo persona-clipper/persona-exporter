@@ -44,9 +44,12 @@ pub async fn collect_metrics_for_os(
     let target_url = &config.server.push.url;
     let await_seconds = config.server.push.send_interval;
     let mut interval = smol::Timer::interval(Duration::from_secs(await_seconds));
+    let batch_size = 5;
+    let mut current_batch = 0;
 
     let http_client_config = ureq::Agent::config_builder()
         .timeout_global(Some(time::Duration::from_secs(64)))
+        .http_status_as_error(false)
         .build();
 
     let request_options = RequestBodyOptions {
@@ -193,7 +196,14 @@ pub async fn collect_metrics_for_os(
                     &mut line_buffer,
                     global_context.variables.global_tags,
                 );
-                send_request(request, &line_buffer).await;
+
+                current_batch += 1;
+                tracing::info!("Current batch size: {}", current_batch);
+                if current_batch == batch_size {
+                    current_batch = 0;
+                    send_request(request, &line_buffer).await;
+                    line_buffer.clear();
+                }
             }
             DataType::Json => {
                 build_body_as_json(
@@ -217,7 +227,6 @@ pub fn build_body_as_line_protocol(
     buffer: &mut Vec<u8>,
     global_tags: &GlobalTags,
 ) {
-    buffer.clear();
     collect_metrics_as_line_protocol(metrics, buffer, global_tags);
     debug!("{:#?}", String::from_utf8(buffer.clone()));
 }
