@@ -113,6 +113,7 @@ pub struct SectionPushModel {
     pub url: String,
     pub retries_connection: Option<u32>,
     pub send_interval: u64,
+    pub batching: BatchingSection,
     // #[serde(default)]
     // pub url_params: Vec<ParamField>,
     // #[serde(default)]
@@ -121,6 +122,12 @@ pub struct SectionPushModel {
     pub http_headers: HttpHeaders,
     #[serde(default)]
     pub url_params: UrlParams,
+}
+
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+pub struct BatchingSection {
+    pub enabled: bool,
+    pub size: u16,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]

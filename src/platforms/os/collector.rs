@@ -44,8 +44,8 @@ pub async fn collect_metrics_for_os(
     let target_url = &config.server.push.url;
     let await_seconds = config.server.push.send_interval;
     let mut interval = smol::Timer::interval(Duration::from_secs(await_seconds));
-    let batch_size = 5;
-    let mut current_batch = 0;
+    let batching_config = &config.server.push.batching;
+    let mut current_batch: u16 = 0;
 
     let http_client_config = ureq::Agent::config_builder()
         .timeout_global(Some(time::Duration::from_secs(64)))
@@ -185,23 +185,26 @@ pub async fn collect_metrics_for_os(
 
         global_context.buffers.metrics.time = get_timestamp();
 
-        let request = build_request_body(&request_options);
         match config.agent.data_type {
             DataType::LineProtocol => {
-                let mut line_buffer =
-                    std::mem::take(&mut global_context.buffers.line_protocol_buffer);
+                // let mut line_buffer =
+                //     std::mem::take(&mut global_context.buffers.line_protocol_buffer);
+
+                let line_buffer = &mut global_context.buffers.line_protocol_buffer;
 
                 build_body_as_line_protocol(
                     &global_context.buffers.metrics,
-                    &mut line_buffer,
+                    line_buffer,
                     global_context.variables.global_tags,
                 );
 
                 current_batch += 1;
-                tracing::info!("Current batch size: {}", current_batch);
-                if current_batch == batch_size {
+                // tracing::info!("Current batch size: {}", current_batch);
+                if current_batch >= batching_config.size || !batching_config.enabled {
                     current_batch = 0;
-                    send_request(request, &line_buffer).await;
+                    let request = build_request_body(&request_options);
+                    send_request(request, &*line_buffer).await;
+                    tracing::debug!("{:#?}", String::from_utf8(line_buffer.clone()));
                     line_buffer.clear();
                 }
             }
@@ -210,6 +213,7 @@ pub async fn collect_metrics_for_os(
                     &global_context.buffers.metrics,
                     &mut global_context.buffers.json_buffer,
                 );
+                let request = build_request_body(&request_options);
 
                 send_request(request, &global_context.buffers.json_buffer.to_string()).await;
             }
@@ -228,7 +232,7 @@ pub fn build_body_as_line_protocol(
     global_tags: &GlobalTags,
 ) {
     collect_metrics_as_line_protocol(metrics, buffer, global_tags);
-    debug!("{:#?}", String::from_utf8(buffer.clone()));
+    // debug!("{:#?}", String::from_utf8(buffer.clone()));
 }
 
 #[must_use]

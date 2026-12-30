@@ -1,8 +1,4 @@
-use crate::config::{
-    AgentConfigFile, AgentSection, CommonMetricSetting, ComponentsConfig, CpuConfig, DataType,
-    DisksConfig, ListType, MemoryConfig, MetricsConfig, NetworkConfig, ProcessListConfig,
-    ProcessSortBy, SectionPullModel, SectionPushModel, SendModel, ServerSection, SystemConfig,
-};
+use crate::config::{AgentConfigFile, AgentSection, BatchingSection, CommonMetricSetting, ComponentsConfig, CpuConfig, DataType, DisksConfig, ListType, MemoryConfig, MetricsConfig, NetworkConfig, ProcessListConfig, ProcessSortBy, SectionPullModel, SectionPushModel, SendModel, ServerSection, SystemConfig};
 use compact_str::{CompactString, ToCompactString};
 use config::{Config, ConfigError};
 use config_shellexpand::TemplatedFile;
@@ -11,6 +7,7 @@ use std::env;
 use std::fs::{create_dir_all, write};
 use std::path::PathBuf;
 use tracing::{info, warn};
+use crate::config::validates::ValidateConfig;
 
 const CONFIG_FILENAME: &str = "config.yaml";
 
@@ -39,31 +36,6 @@ impl AgentConfigFile {
     /// an environment variable is not declared or there is a typo in a value or
     /// section.
     pub fn new(override_config_path: Option<CompactString>) -> Result<Self, ConfigError> {
-        // let config_path: PathBuf = {
-        //
-        //     if let Some(override_path) = override_config_path {
-        //         PathBuf::from(override_path)
-        //     } else {
-        //         env::var("PERSONA_EXPORTER_CONFIG_PATH")
-        //             .map(PathBuf::from)
-        //             .unwrap_or_else(|_| {
-        //                 // Configuration path for Linux
-        //                 if cfg!(target_os = "linux") {
-        //                     PathBuf::from("/etc/persona-exporter")
-        //                 } else {
-        //                     // Configuration path for Windows
-        //                     PathBuf::from(
-        //                         env::var("ProgramData")
-        //                             .unwrap_or_else(|_| r"C:\Program
-        // Data".to_string()),                     )
-        //                     .join("PersonaMetrics")
-        //                     .join("PersonaExporter")
-        //                 }
-        //                 .join(CONFIG_FILENAME)
-        //             })
-        //     }
-        // };
-
         let config_path = override_config_path.map_or_else(
             || {
                 env::var("PERSONA_EXPORTER_CONFIG_PATH").map_or_else(
@@ -103,12 +75,14 @@ impl AgentConfigFile {
         );
         info!("Current full config path: {:?}", config_path);
 
-        Config::builder()
+        let config: Self = Config::builder()
             .add_source(Config::try_from(&Self::default())?)
             .add_source(TemplatedFile::with_name(config_path).required(false))
             .add_source(config::Environment::with_prefix("PE").separator("__"))
             .build()?
-            .try_deserialize()
+            .try_deserialize()?;
+        config.validate()?;
+        Ok(config)
     }
 }
 
@@ -126,6 +100,7 @@ impl Default for AgentConfigFile {
                     send_interval: 5,
                     // url_params: Vec::new(),
                     // http_headers: Vec::new(),
+                    batching: BatchingSection::default(),
                     http_headers: HashMap::default(),
                     url_params: HashMap::default(),
                 },
