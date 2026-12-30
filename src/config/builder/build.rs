@@ -1,4 +1,10 @@
-use crate::config::{AgentConfigFile, AgentSection, BatchingSection, CommonMetricSetting, ComponentsConfig, CpuConfig, DataType, DisksConfig, ListType, MemoryConfig, MetricsConfig, NetworkConfig, ProcessListConfig, ProcessSortBy, SectionPullModel, SectionPushModel, SendModel, ServerSection, SystemConfig};
+use crate::config::validates::ValidateConfig;
+use crate::config::{
+    AgentConfigFile, AgentSection, BatchingSection, CommonMetricSetting, ComponentsConfig,
+    CpuConfig, DataType, DisksConfig, ListType, MemoryConfig, MetricsConfig, NetworkConfig,
+    ProcessListConfig, ProcessSortBy, SectionPullModel, SectionPushModel, SendModel, ServerSection,
+    SystemConfig,
+};
 use compact_str::{CompactString, ToCompactString};
 use config::{Config, ConfigError};
 use config_shellexpand::TemplatedFile;
@@ -7,7 +13,6 @@ use std::env;
 use std::fs::{create_dir_all, write};
 use std::path::PathBuf;
 use tracing::{info, warn};
-use crate::config::validates::ValidateConfig;
 
 const CONFIG_FILENAME: &str = "config.yaml";
 
