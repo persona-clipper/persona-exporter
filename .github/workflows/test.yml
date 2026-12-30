@@ -47,10 +47,10 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install Nix
-        uses: determinateSystems/nix-installer-action@v9
+        uses: determinateSystems/nix-installer-action@v23
 
       - name: Cache Nix
-        uses: determinateSystems/magic-nix-cache-action@v9
+        uses: determinateSystems/magic-nix-cache-action@v15
 
       - name: Test flake.nix
         run: |

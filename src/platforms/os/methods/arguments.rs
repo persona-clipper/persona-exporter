@@ -70,9 +70,9 @@ where
             .settings
             .enabled
             .then(|| {
-                let Ok(disks) = Disks::new_with_refreshed_list()
-                    .inspect_err(|e| tracing::warn!("Failed to initialize disks observer: {e}"))
-                else {
+                let Ok(disks) = Disks::new_with_refreshed_list().inspect_err(|e| {
+                    tracing::warn!("Failed to initialize disks observer: {e}");
+                }) else {
                     return None;
                 };
                 // else {
@@ -88,9 +88,9 @@ where
             .settings
             .enabled
             .then(|| {
-                let Ok(networks) = Networks::new_with_refreshed_list()
-                    .inspect_err(|e| tracing::warn!("Failed to initialize network observer: {e}"))
-                else {
+                let Ok(networks) = Networks::new_with_refreshed_list().inspect_err(|e| {
+                    tracing::warn!("Failed to initialize network observer: {e}");
+                }) else {
                     return None;
                 };
                 // else {
@@ -107,7 +107,7 @@ where
             .enabled
             .then(|| {
                 let Ok(components) = Components::new_with_refreshed_list().inspect_err(|e| {
-                    tracing::warn!("Failed to initialize components observer: {e}")
+                    tracing::warn!("Failed to initialize components observer: {e}");
                 }) else {
                     return None;
                 };
