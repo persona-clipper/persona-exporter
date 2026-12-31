@@ -128,7 +128,8 @@ pub fn build_request_body(options: &RequestBodyOptions) -> ureq::RequestBuilder<
 
 /// # Errors
 ///
-/// Returns an error if the current byte stream could not be compressed [`GzEncoder::write_all`] and [`GzEncoder::finish`]
+/// Returns an error if the current byte stream could not be compressed
+/// [`GzEncoder::write_all`] and [`GzEncoder::finish`]
 pub fn compress_gzip(data: &[u8]) -> std::io::Result<Vec<u8>> {
     let mut encoder = GzEncoder::new(Vec::with_capacity(data.len() / 4), Compression::fast());
     encoder.write_all(data)?;

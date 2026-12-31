@@ -20,14 +20,14 @@ use persona_exporter_types::metrics::server::ServerMetrics;
 use persona_exporter_types::metrics::structs::processes::ProcessInfo;
 use smol::stream::StreamExt;
 use std::time::{Duration, SystemTime};
-use tracing::{debug, info};
+use tracing::info;
 use ureq::AsSendBody;
 
 pub async fn collect_metrics_for_os(
     config: &AgentConfigFile,
     global_context: &mut GlobalContext<
         '_,
-        impl Fn(&ProcessInfo, &ProcessInfo) -> Ordering + Send + Sync,
+        impl Fn(&ProcessInfo, &ProcessInfo) -> Ordering + Send + Sync + Clone,
     >,
 ) {
     // TODO LIST:
@@ -45,7 +45,6 @@ pub async fn collect_metrics_for_os(
     let target_url = &config.server.push.url;
     let await_seconds = config.server.push.send_interval;
     let mut interval = smol::Timer::interval(Duration::from_secs(await_seconds));
-    let batching_config = &config.server.push.batching;
     let mut current_batch: u16 = 0;
 
     let http_client_config = ureq::Agent::config_builder()
@@ -61,7 +60,7 @@ pub async fn collect_metrics_for_os(
     };
     let mut process_update_context = TryCollectProcessesArgs {
         include_exporter_metrics: config.metrics.processes.include_exporter_metrics,
-        sort_by: &global_context.variables.sort_by,
+        sort_by: global_context.variables.sort_by.clone(),
         process_limit: global_context.variables.process_limit,
         remove_dead_processes: config.metrics.processes.remove_dead_processes,
         refresh_kind: None,
@@ -71,84 +70,110 @@ pub async fn collect_metrics_for_os(
     while interval.next().await.is_some() {
         info!("Next metrics created after {} seconds", await_seconds);
 
-        // Метрики требующиe [`sysinfo::System`]
-        if let Some(sys_context) = &mut global_context.snapshots.system_context {
-            let s = &mut sys_context.snapshot;
-            let metrics_buf = &mut global_context.buffers.metrics;
-            process_update_context.refresh_kind = sys_context.refresh_kinds.process_refresh_kind;
+        collect_metrics_and_send_per_tick(
+            &mut process_update_context,
+            global_context,
+            config,
+            &mut current_batch,
+            &request_options,
+        )
+        .await;
+    }
+}
 
-            // Здесь не нужна проверка, включена ли та или иная секция метрик в
-            // конфиге. Так как если выключена То buffers.metrics.memory будет
-            // равнятся None. Такое поведение заложено ещё в инициализации
-            // структуры ServerMetrics
-            try_collect_memory_metrics(s, &mut metrics_buf.memory);
-            try_collect_cpu_metrics(
-                s,
-                &mut metrics_buf.cpu,
-                global_context.variables.physical_core_count,
+async fn collect_metrics_and_send_per_tick<F>(
+    process_update_context: &mut TryCollectProcessesArgs<F>,
+    global_context: &mut GlobalContext<'_, F>,
+    config: &AgentConfigFile,
+    current_batch: &mut u16,
+    request_options: &RequestBodyOptions<'_>,
+) where
+    F: Fn(&ProcessInfo, &ProcessInfo) -> Ordering + Send + Sync + Clone,
+{
+    // Метрики требующиe [`sysinfo::System`]
+    if let Some(sys_context) = &mut global_context.snapshots.system_context {
+        let s = &mut sys_context.snapshot;
+        let metrics_buf = &mut global_context.buffers.metrics;
+        process_update_context.refresh_kind = sys_context.refresh_kinds.process_refresh_kind;
+
+        // Здесь не нужна проверка, включена ли та или иная секция метрик в
+        // конфиге. Так как если выключена То buffers.metrics.memory будет
+        // равнятся None. Такое поведение заложено ещё в инициализации
+        // структуры ServerMetrics
+        try_collect_memory_metrics(s, &mut metrics_buf.memory);
+        try_collect_cpu_metrics(
+            s,
+            &mut metrics_buf.cpu,
+            global_context.variables.physical_core_count,
+        );
+        try_collect_system_metrics(&mut metrics_buf.system);
+
+        try_collect_process_list_metrics(
+            s,
+            &mut global_context.buffers.metrics.process_list,
+            process_update_context,
+        );
+    }
+
+    try_collect_disk_metrics(
+        &mut global_context.snapshots.disks,
+        &mut global_context.buffers.metrics.disk,
+    );
+    try_collect_network_metrics(
+        &mut global_context.snapshots.networks,
+        &mut global_context.buffers.metrics.network,
+    );
+    try_collect_components_metrics(
+        &mut global_context.snapshots.components,
+        &mut global_context.buffers.metrics.components,
+    );
+
+    global_context.buffers.metrics.time = get_timestamp();
+
+    match config.agent.data_type {
+        DataType::LineProtocol => {
+            let line_buffer = &mut global_context.buffers.line_protocol_buffer;
+            build_body_as_line_protocol(
+                &global_context.buffers.metrics,
+                line_buffer,
+                global_context.variables.global_tags,
             );
-            try_collect_system_metrics(&mut metrics_buf.system);
-
-            try_collect_process_list_metrics(
-                s,
-                &mut global_context.buffers.metrics.process_list,
-                &process_update_context,
-            );
-        }
-
-        try_collect_disk_metrics(
-            &mut global_context.snapshots.disks,
-            &mut global_context.buffers.metrics.disk,
-        );
-        try_collect_network_metrics(
-            &mut global_context.snapshots.networks,
-            &mut global_context.buffers.metrics.network,
-        );
-        try_collect_components_metrics(
-            &mut global_context.snapshots.components,
-            &mut global_context.buffers.metrics.components,
-        );
-
-        global_context.buffers.metrics.time = get_timestamp();
-
-        match config.agent.data_type {
-            DataType::LineProtocol => {
-                let line_buffer = &mut global_context.buffers.line_protocol_buffer;
-                build_body_as_line_protocol(
-                    &global_context.buffers.metrics,
-                    line_buffer,
-                    global_context.variables.global_tags,
-                );
-                if try_and_prepare_send_request(
-                    &mut current_batch,
-                    batching_config,
-                    || Some(&*line_buffer),
-                    &request_options,
-                )
-                .await
-                {
-                    tracing::debug!("{:#?}", String::from_utf8(line_buffer.clone()));
-                    line_buffer.clear();
-                }
+            if try_and_prepare_send_request(
+                current_batch,
+                &config.server.push.batching,
+                || Some(&*line_buffer),
+                request_options,
+            )
+            .await
+            {
+                tracing::debug!("{:#?}", String::from_utf8(line_buffer.clone()));
+                line_buffer.clear();
             }
-            DataType::Json => {
-                let json_buffer = &mut global_context.buffers.json_buffer;
-                build_body_as_json(&global_context.buffers.metrics, json_buffer);
+        }
+        DataType::Json => {
+            let json_buffer = &mut global_context.buffers.json_buffer;
 
-                if try_and_prepare_send_request(
-                    &mut current_batch,
-                    batching_config,
-                    || serde_json::to_vec(json_buffer).ok(),
-                    &request_options,
-                )
-                .await
-                {
-                    tracing::debug!("{:#?}", json_buffer);
-                    let Some(arr) = json_buffer.as_array_mut() else {
-                        continue;
-                    };
-                    arr.clear();
-                }
+            if json_buffer.is_empty() {
+                json_buffer.push(b'[');
+            } else {
+                json_buffer.push(b',');
+            }
+
+            let _ = sonic_rs::to_writer(&mut *json_buffer, &global_context.buffers.metrics);
+
+            if try_and_prepare_send_request(
+                current_batch,
+                &config.server.push.batching,
+                || {
+                    json_buffer.push(b']');
+                    Some(json_buffer.as_slice())
+                },
+                request_options,
+            )
+            .await
+            {
+                tracing::debug!("{:#?}", json_buffer);
+                json_buffer.clear();
             }
         }
     }
@@ -176,12 +201,9 @@ where
     }
     false
 }
-pub fn build_body_as_json(metrics: &ServerMetrics, buffer: &mut serde_json::Value) {
-    if let Some(buffer_slice) = buffer.as_array_mut() {
-        buffer_slice.push(serde_json::json!(metrics));
-    }
-    debug!("Machine metrics: {:#?}", buffer);
-}
+// pub fn build_body_as_json(metrics: &ServerMetrics, buffer: &mut
+// Vec<ServerMetrics>) {     buffer.push(metrics);
+// }
 
 pub fn build_body_as_line_protocol(
     metrics: &ServerMetrics,
