@@ -11,6 +11,9 @@ server:
         precision: "ns"
     # Metric sending interval in seconds
     send_interval: 10
+    batching:
+      enabled: true
+      size: 5
 
 agent:
   # "line_protocol" / "json"

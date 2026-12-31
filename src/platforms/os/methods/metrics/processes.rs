@@ -6,12 +6,12 @@ use persona_exporter_types::metrics::traits::Clear;
 use std::cmp::Ordering;
 use sysinfo::{Pid, ProcessRefreshKind, System, get_current_pid};
 
-pub struct TryCollectProcessesArgs<'a, F>
+pub struct TryCollectProcessesArgs<F>
 where
-    F: Fn(&ProcessInfo, &ProcessInfo) -> Ordering + 'a,
+    F: Fn(&ProcessInfo, &ProcessInfo) -> Ordering,
 {
     pub include_exporter_metrics: bool,
-    pub sort_by: &'a F,
+    pub sort_by: F,
     pub process_limit: usize,
     pub remove_dead_processes: bool,
     pub refresh_kind: Option<ProcessRefreshKind>,
@@ -108,16 +108,18 @@ pub fn update_process_list_info(
 /// Optimize too many arguments in one function
 /// Solution:
 /// Move the arguments for this function into a separate structure
-pub fn try_collect_process_list_metrics(
+pub fn try_collect_process_list_metrics<F>(
     sys: &mut System,
     process_list_buf: &mut Option<ProcessListInfo>,
-    context: &TryCollectProcessesArgs<'_, impl Fn(&ProcessInfo, &ProcessInfo) -> Ordering>,
+    context: &TryCollectProcessesArgs<F>,
     // process_refresh_kind: &Option<ProcessRefreshKind>,
     // remove_dead_processes: bool,
     // sort_by: impl Fn(&ProcessInfo, &ProcessInfo) -> Ordering,
     // process_limit: usize,
     // include_exporter_metrics: bool,
-) {
+) where
+    F: Fn(&ProcessInfo, &ProcessInfo) -> Ordering + Clone,
+{
     if let (Some(buf), Some(refresh_kind)) = (process_list_buf, context.refresh_kind) {
         sys.refresh_processes_specifics(
             sysinfo::ProcessesToUpdate::All,
@@ -128,7 +130,7 @@ pub fn try_collect_process_list_metrics(
 
         update_process_list_info(sys, &mut buf.process_list);
 
-        buf.process_list.sort_unstable_by(context.sort_by);
+        buf.process_list.sort_unstable_by(&context.sort_by);
         buf.process_list.truncate(context.process_limit);
 
         if context.include_exporter_metrics

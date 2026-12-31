@@ -4,7 +4,10 @@ pub mod metrics;
 
 use crate::config::AgentConfigFile;
 use crate::platforms::os::methods::arguments::RequestBodyOptions;
+use flate2::Compression;
+use flate2::write::GzEncoder;
 use influxdb_line_protocol::LineProtocolBuilder;
+use std::io::Write;
 // use persona_exporter_types::traits::line_protocol::{FromWithMeasurement,
 // IntoWithMeasurement};
 use persona_exporter_types::metrics::line_protocol::GlobalTags;
@@ -123,9 +126,29 @@ pub fn build_request_body(options: &RequestBodyOptions) -> ureq::RequestBuilder<
     request
 }
 
-pub async fn send_request<T: AsSendBody>(request: ureq::RequestBuilder<WithBody>, data: T) {
+/// # Errors
+///
+/// Returns an error if the current byte stream could not be compressed
+/// [`GzEncoder::write_all`] and [`GzEncoder::finish`]
+pub fn compress_gzip(data: &[u8]) -> std::io::Result<Vec<u8>> {
+    let mut encoder = GzEncoder::new(Vec::with_capacity(data.len() / 4), Compression::fast());
+    encoder.write_all(data)?;
+    encoder.finish()
+}
+
+pub async fn send_request<T: AsSendBody + AsRef<[u8]>>(
+    request: ureq::RequestBuilder<WithBody>,
+    data: T,
+) {
     debug!("{:#?}", request);
-    let response = request.send(data);
+
+    let response = match compress_gzip(data.as_ref()) {
+        Ok(compressed) => request.header("Content-Encoding", "gzip").send(compressed),
+        Err(e) => {
+            tracing::warn!("Failed to compress body, skipping: {e}");
+            request.send(data)
+        }
+    };
 
     match response {
         Ok(response) => {

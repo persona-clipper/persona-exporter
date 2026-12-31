@@ -24,7 +24,7 @@ use ureq::config::Config;
 /// this generic type `F` must also specify the type `F`.
 pub struct GlobalContext<'a, F>
 where
-    F: Fn(&ProcessInfo, &ProcessInfo) -> Ordering + 'a,
+    F: Fn(&ProcessInfo, &ProcessInfo) -> Ordering + Clone + 'a,
 {
     pub snapshots: MetricsSnapshots,
     pub buffers: Buffers,
@@ -33,7 +33,7 @@ where
 
 pub struct ConfigContext<'a, F>
 where
-    F: Fn(&ProcessInfo, &ProcessInfo) -> Ordering + 'a,
+    F: Fn(&ProcessInfo, &ProcessInfo) -> Ordering + 'a + Clone,
 {
     pub physical_core_count: usize,
     pub sort_by: F,
@@ -43,7 +43,7 @@ where
 
 impl<'a, F> GlobalContext<'a, F>
 where
-    F: Fn(&ProcessInfo, &ProcessInfo) -> Ordering + 'a,
+    F: Fn(&ProcessInfo, &ProcessInfo) -> Ordering + Clone + 'a,
 {
     pub fn new(
         config: &'a AgentConfigFile,
@@ -167,7 +167,7 @@ pub struct CollectProcessListOptions {
 pub struct Buffers {
     pub metrics: ServerMetrics,
     pub line_protocol_buffer: Vec<u8>,
-    pub json_buffer: serde_json::Value,
+    pub json_buffer: Vec<u8>,
 }
 
 pub struct MetricsSnapshots {
